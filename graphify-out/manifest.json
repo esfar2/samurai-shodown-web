@@ -1,0 +1,32 @@
+{
+  "scripts/generate-skills-md.js": {
+    "mtime": 1783062767.3570364,
+    "ast_hash": "15db1b724825914c474fb853a236d5f3",
+    "semantic_hash": "15db1b724825914c474fb853a236d5f3"
+  },
+  "README.md": {
+    "mtime": 1783070243.6960406,
+    "ast_hash": "6a198a8e11aa2b8537a08884b59268c9",
+    "semantic_hash": "6a198a8e11aa2b8537a08884b59268c9"
+  },
+  "SKILLS.md": {
+    "mtime": 1783062772.2384148,
+    "ast_hash": "fb7bf52ca8b9fd1a51fa80d770c33e28",
+    "semantic_hash": "fb7bf52ca8b9fd1a51fa80d770c33e28"
+  },
+  "docs/superpowers/plans/2026-07-03-samurai-shodown-phase1.md": {
+    "mtime": 1783072897.0810256,
+    "ast_hash": "221d5a403b782988c5e49b8f5a8df392",
+    "semantic_hash": "221d5a403b782988c5e49b8f5a8df392"
+  },
+  "docs/superpowers/specs/2026-07-03-samurai-shodown-phase1-design.md": {
+    "mtime": 1783062508.4252355,
+    "ast_hash": "27ed17a916be23b09eceec1d67b8b90f",
+    "semantic_hash": "27ed17a916be23b09eceec1d67b8b90f"
+  },
+  "docs/superpowers/specs/samurai_shodown_prd.md": {
+    "mtime": 1783062412.237847,
+    "ast_hash": "dc2b143a6ffa1f3cf7fa3c6213fd0665",
+    "semantic_hash": "dc2b143a6ffa1f3cf7fa3c6213fd0665"
+  }
+}
