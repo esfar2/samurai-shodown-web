@@ -13,10 +13,12 @@ export class Game {
   async start(): Promise<void> {
     try {
       await this.app.init({
-        resizeTo: this.container,
+        width: 320,
+        height: 224,
         backgroundColor: 0x000000,
       });
       this.container.appendChild(this.app.canvas);
+      this.app.canvas.style.imageRendering = 'pixelated';
       this.loop.start(
         (dt) => this.update(dt),
         (interp) => this.render(interp),
@@ -24,6 +26,10 @@ export class Game {
     } catch (error) {
       console.error('Failed to initialize PixiJS application:', error);
     }
+  }
+
+  stop(): void {
+    this.loop.stop();
   }
 
   private update(_dt: number): void {

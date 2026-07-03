@@ -1,14 +1,18 @@
 export class GameLoop {
   private rafId: number | null = null;
-  private lastTime = 0;
+  private lastTime: number | null = null;
   private accumulator = 0;
   private readonly fps = 60;
   private readonly frameTime = 1000 / 60;
   private readonly maxDelta = this.frameTime * 3;
 
   start(update: (dt: number) => void, render: (interpolation: number) => void): void {
+    if (this.rafId !== null) {
+      return;
+    }
+
     const tick = (now: number) => {
-      if (this.lastTime === 0) {
+      if (this.lastTime === null) {
         this.lastTime = now;
       }
       const delta = Math.max(0, Math.min(now - this.lastTime, this.maxDelta));
@@ -29,6 +33,8 @@ export class GameLoop {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.lastTime = null;
+    this.accumulator = 0;
   }
 
   getFps(): number {
