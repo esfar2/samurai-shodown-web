@@ -111,11 +111,7 @@ export class GameScene implements Scene {
       return;
     }
 
-    if (this.justPressed(p1Input, InputBit.DOWN)) {
-      // Reserved for crouch; debug toggle uses a different key.
-    }
-
-    // Debug toggle on 'D' key (HEAVY_SLASH binding)
+    // Debug toggle on the heavy-slash input bit (D key in default bindings).
     if (this.justPressed(p1Input, InputBit.HEAVY_SLASH)) {
       this.player1Renderer.showDebug = !this.player1Renderer.showDebug;
       this.player2Renderer.showDebug = !this.player2Renderer.showDebug;
