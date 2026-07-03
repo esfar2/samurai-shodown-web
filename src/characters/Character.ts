@@ -92,6 +92,10 @@ export class Character {
 
   enterHitStun(frames: number): void {
     this.hitstunTimer = frames;
+    this.currentAttack = null;
+    this.activeHitboxes = [];
+    this.attackTimer = 0;
+    this.attackHasHit = false;
     this.stateMachine.changeState(CharacterState.HIT_STUN, this.context, 0);
   }
 

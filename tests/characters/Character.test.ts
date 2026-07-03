@@ -272,6 +272,36 @@ describe('Character', () => {
     expect(character.currentAttack).toBeNull();
   });
 
+  it('cancels a mid-attack and allows a new attack after hitstun ends', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    // Start a light slash; move into the active frames so an attack is in progress.
+    character.update(InputBit.LIGHT_SLASH, frameTime);
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+    expect(character.currentAttack).not.toBeNull();
+
+    // Take a hit mid-attack and enter hitstun.
+    character.enterHitStun(5);
+    expect(character.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+    expect(character.currentAttack).toBeNull();
+    expect(character.activeHitboxes).toEqual([]);
+    expect(character.attackTimer).toBe(0);
+    expect(character.attackHasHit).toBe(false);
+
+    // Wait for hitstun to expire and return to IDLE.
+    for (let i = 0; i < 5; i += 1) {
+      expect(character.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+      character.update(0, frameTime);
+    }
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.IDLE);
+
+    // A fresh attack input should now start a new attack.
+    character.update(InputBit.MEDIUM_SLASH, frameTime);
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_MEDIUM);
+    expect(character.currentAttack).toBe(MEDIUM_SLASH);
+  });
+
   it('two-character setup in Game.ts can be created without errors', () => {
     const container = document.createElement('div');
 
