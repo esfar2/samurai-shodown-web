@@ -1,13 +1,29 @@
+import { CONFIG } from './config';
+import { Character } from './characters/Character';
+import { DebugCharacterRenderer } from './characters/DebugCharacterRenderer';
 import { GameLoop } from './GameLoop';
+import { InputManager } from './InputManager';
 import { Renderer } from './Renderer';
 
 export class Game {
   private loop: GameLoop;
   private renderer: Renderer;
+  private input: InputManager;
+  private player1: Character;
+  private player2: Character;
+  private player1Renderer: DebugCharacterRenderer;
+  private player2Renderer: DebugCharacterRenderer;
 
   constructor(container: HTMLElement) {
     this.loop = new GameLoop();
     this.renderer = new Renderer(container);
+    this.input = new InputManager();
+
+    this.player1 = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    this.player2 = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    this.player1Renderer = new DebugCharacterRenderer(this.renderer.stage, 0xff0000);
+    this.player2Renderer = new DebugCharacterRenderer(this.renderer.stage, 0x0000ff);
   }
 
   async start(): Promise<void> {
@@ -26,11 +42,15 @@ export class Game {
     this.loop.stop();
   }
 
-  private update(_dt: number): void {
-    // TODO: game state update
+  private update(dt: number): void {
+    const input = this.input.poll();
+    this.player1.update(input, dt);
+    this.player2.update(input, dt);
   }
 
   private render(_interpolation: number): void {
-    // TODO: render
+    this.renderer.clear();
+    this.player1Renderer.render(this.player1);
+    this.player2Renderer.render(this.player2);
   }
 }

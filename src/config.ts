@@ -5,4 +5,6 @@ export const CONFIG = {
   INTERNAL_HEIGHT: 224,
   GRAVITY: 0.5,
   GROUND_Y: 110,
+  WALK_SPEED: 2,
+  JUMP_VELOCITY: -8,
 } as const;
