@@ -88,7 +88,7 @@ export class RoundSystem {
   }
 
   private resetCharacter(character: Character, startX: number): void {
-    character.health = CONFIG.DEFAULT_HEALTH;
+    character.health = character.maxHealth;
     character.position.x = startX;
     character.position.y = CONFIG.GROUND_Y;
     character.velocity.x = 0;

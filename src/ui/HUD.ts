@@ -84,8 +84,8 @@ export class HUD {
   update(player1: Character, player2: Character, roundSystem: RoundSystem): void {
     const padding = 10;
     const top = 10;
-    const p1Percent = Math.max(0, player1.health / CONFIG.DEFAULT_HEALTH);
-    const p2Percent = Math.max(0, player2.health / CONFIG.DEFAULT_HEALTH);
+    const p1Percent = Math.max(0, player1.maxHealth > 0 ? player1.health / player1.maxHealth : 0);
+    const p2Percent = Math.max(0, player2.maxHealth > 0 ? player2.health / player2.maxHealth : 0);
 
     this.p1HealthFill.clear();
     this.p1HealthFill.rect(padding, top, this.maxHealthBarWidth * p1Percent, this.healthBarHeight);

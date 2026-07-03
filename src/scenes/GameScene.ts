@@ -11,6 +11,7 @@ import { HUD } from '../ui/HUD';
 import { InputBit, InputState, isInputPressed } from '../types/InputTypes';
 import type { SceneManager } from './SceneManager';
 import type { Scene } from './Scene';
+import type { CharacterDefinition } from '../characters/CharacterDefinition';
 
 export type GameMode = 'arcade' | 'vs' | 'practice';
 
@@ -34,6 +35,8 @@ export class GameScene implements Scene {
     private readonly sceneManager: SceneManager,
     mode: GameMode,
     createMenuScene: () => Scene,
+    p1Definition: CharacterDefinition,
+    p2Definition: CharacterDefinition,
     ai?: SimpleAI,
   ) {
     this.mode = mode;
@@ -47,15 +50,17 @@ export class GameScene implements Scene {
       x: 80,
       y: CONFIG.GROUND_Y,
       facing: 'right',
+      definition: p1Definition,
     });
     this.player2 = new Character({
       x: 240,
       y: CONFIG.GROUND_Y,
       facing: 'left',
+      definition: p2Definition,
     });
 
-    this.player1Renderer = new DebugCharacterRenderer(this.container, 0xff0000);
-    this.player2Renderer = new DebugCharacterRenderer(this.container, 0x0000ff);
+    this.player1Renderer = new DebugCharacterRenderer(this.container);
+    this.player2Renderer = new DebugCharacterRenderer(this.container);
     this.collisionSystem = new CollisionSystem();
     this.roundSystem = new RoundSystem({
       p1StartX: 80,
@@ -97,7 +102,6 @@ export class GameScene implements Scene {
         this.returnToMenu();
         return;
       }
-
     }
 
     this.hud.update(this.player1, this.player2, this.roundSystem);

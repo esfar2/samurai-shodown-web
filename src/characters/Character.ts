@@ -7,7 +7,21 @@ import type { InputState } from '../types/InputTypes';
 import { InputBit, isInputPressed } from '../types/InputTypes';
 import type { Vec2 } from '../types/GameTypes';
 import type { AttackDefinition, Box, Hitbox } from '../combat/CombatTypes';
-import { getAttackFromInput } from '../combat/AttackDefinition';
+import { DEFAULT_MOVES, getAttackFromInput } from '../combat/AttackDefinition';
+import type { CharacterDefinition } from './CharacterDefinition';
+
+const DEFAULT_CHARACTER: CharacterDefinition = {
+  id: 'debug',
+  name: 'Debug Fighter',
+  archetype: 'Balanced',
+  description: 'Default debug character used when no definition is provided.',
+  health: CONFIG.DEFAULT_HEALTH,
+  walkSpeed: CONFIG.WALK_SPEED,
+  jumpVelocity: CONFIG.JUMP_VELOCITY,
+  hurtbox: { x: 0, y: 0, width: CONFIG.CHARACTER_WIDTH, height: CONFIG.CHARACTER_HEIGHT },
+  color: 0xff0000,
+  moves: DEFAULT_MOVES,
+};
 
 function canStartAttackState(state: CharacterState): boolean {
   return (
@@ -55,7 +69,9 @@ export class Character {
   facing: 'left' | 'right';
   stateMachine: CharacterStateMachine;
   context: CharacterContext;
+  definition: CharacterDefinition;
   health: number;
+  maxHealth: number;
   hurtbox: Box;
   activeHitboxes: Hitbox[];
   currentAttack: AttackDefinition | null;
@@ -64,17 +80,24 @@ export class Character {
   hitstunTimer: number;
   blockstunTimer: number;
 
-  constructor(options: { x: number; y: number; facing: 'left' | 'right' }) {
+  constructor(options: {
+    x: number;
+    y: number;
+    facing: 'left' | 'right';
+    definition?: CharacterDefinition;
+  }) {
     this.position = { x: options.x, y: options.y };
     this.velocity = { x: 0, y: 0 };
     this.facing = options.facing;
+    this.definition = options.definition ?? DEFAULT_CHARACTER;
     this.stateMachine = new CharacterStateMachine(CharacterState.IDLE, phase1StateDefinitions);
     this.context = {
       facing: this.facing,
       grounded: this.position.y >= CONFIG.GROUND_Y,
       stateTime: 0,
     };
-    this.health = CONFIG.DEFAULT_HEALTH;
+    this.maxHealth = this.definition.health;
+    this.health = this.maxHealth;
     this.hurtbox = this.createHurtbox();
     this.activeHitboxes = [];
     this.currentAttack = null;
@@ -84,12 +107,18 @@ export class Character {
     this.blockstunTimer = 0;
   }
 
+  get color(): number {
+    return this.definition.color;
+  }
+
   private createHurtbox(): Box {
+    const width = this.definition.hurtbox.width;
+    const height = this.definition.hurtbox.height;
     return {
-      x: this.position.x - CONFIG.CHARACTER_WIDTH / 2,
-      y: this.position.y - CONFIG.CHARACTER_HEIGHT,
-      width: CONFIG.CHARACTER_WIDTH,
-      height: CONFIG.CHARACTER_HEIGHT,
+      x: this.position.x - width / 2 + this.definition.hurtbox.x,
+      y: this.position.y - height + this.definition.hurtbox.y,
+      width,
+      height,
     };
   }
 
@@ -161,14 +190,14 @@ export class Character {
     // attack transition on the same frame can skip the JUMP_RISE switch case.
     let appliedJumpImpulseThisFrame = false;
     if (state === CharacterState.JUMP_RISE && this.stateMachine.stateTime === 0) {
-      this.velocity.y = CONFIG.JUMP_VELOCITY;
+      this.velocity.y = this.definition.jumpVelocity;
       this.context.grounded = false;
       appliedJumpImpulseThisFrame = true;
     }
 
     let startedAttackThisFrame = false;
     if (this.currentAttack === null && canStartAttackState(state)) {
-      const attack = getAttackFromInput(input, state);
+      const attack = getAttackFromInput(input, state, this.definition.moves);
       if (attack !== null) {
         this.startAttack(attack);
         startedAttackThisFrame = true;
@@ -182,6 +211,7 @@ export class Character {
     }
 
     const walkDirection = this.facing === 'right' ? 1 : -1;
+    const walkSpeed = this.definition.walkSpeed;
 
     switch (state) {
       case CharacterState.IDLE:
@@ -190,12 +220,12 @@ export class Character {
         this.velocity.y = 0;
         break;
       case CharacterState.WALK_FORWARD:
-        this.velocity.x = CONFIG.WALK_SPEED * walkDirection;
+        this.velocity.x = walkSpeed * walkDirection;
         this.velocity.y = 0;
         break;
       case CharacterState.WALK_BACKWARD:
       case CharacterState.BLOCK_STAND:
-        this.velocity.x = -CONFIG.WALK_SPEED * walkDirection;
+        this.velocity.x = -walkSpeed * walkDirection;
         this.velocity.y = 0;
         break;
       case CharacterState.CROUCH:

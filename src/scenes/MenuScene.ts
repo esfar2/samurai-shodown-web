@@ -3,7 +3,8 @@ import { Container } from 'pixi.js';
 import type { InputManager } from '../InputManager';
 import { InputBit, isInputPressed } from '../types/InputTypes';
 import { MenuRenderer } from '../ui/MenuRenderer';
-import { GameScene } from './GameScene';
+import { CharacterSelectScene } from './CharacterSelectScene';
+import type { GameMode } from './GameScene';
 import type { SceneManager } from './SceneManager';
 import type { Scene } from './Scene';
 
@@ -68,46 +69,27 @@ export class MenuScene implements Scene {
       return;
     }
 
-    switch (selected) {
-      case 'Arcade':
-        this.sceneManager.changeScene(
-          new GameScene(
-            parent,
-            this.input,
-            this.sceneManager,
-            'arcade',
-            () => new MenuScene(parent, this.input, this.sceneManager),
-          ),
-        );
-        break;
-      case 'VS':
-        this.sceneManager.changeScene(
-          new GameScene(
-            parent,
-            this.input,
-            this.sceneManager,
-            'vs',
-            () => new MenuScene(parent, this.input, this.sceneManager),
-          ),
-        );
-        break;
-      case 'Practice':
-        this.sceneManager.changeScene(
-          new GameScene(
-            parent,
-            this.input,
-            this.sceneManager,
-            'practice',
-            () => new MenuScene(parent, this.input, this.sceneManager),
-          ),
-        );
-        break;
-      case 'Quit':
-        // eslint-disable-next-line no-alert
-        window.alert('Thanks for playing!');
-        break;
-      default:
-        break;
+    const modeMap: Record<string, GameMode> = {
+      Arcade: 'arcade',
+      VS: 'vs',
+      Practice: 'practice',
+    };
+
+    if (selected === 'Quit') {
+      // eslint-disable-next-line no-alert
+      window.alert('Thanks for playing!');
+      return;
     }
+
+    const mode = modeMap[selected];
+    this.sceneManager.changeScene(
+      new CharacterSelectScene(
+        parent,
+        this.input,
+        this.sceneManager,
+        mode,
+        () => new MenuScene(parent, this.input, this.sceneManager),
+      ),
+    );
   }
 }

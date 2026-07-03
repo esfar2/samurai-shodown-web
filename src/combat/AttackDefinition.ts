@@ -175,6 +175,21 @@ export const PHASE_1_JUMP_ATTACKS: AttackDefinition[] = [
   JUMP_KICK,
 ];
 
+export const DEFAULT_MOVES: Record<string, AttackDefinition> = {
+  lightSlash: LIGHT_SLASH,
+  mediumSlash: MEDIUM_SLASH,
+  heavySlash: HEAVY_SLASH,
+  kick: KICK,
+  crouchLightSlash: CROUCH_LIGHT_SLASH,
+  crouchMediumSlash: CROUCH_MEDIUM_SLASH,
+  crouchHeavySlash: CROUCH_HEAVY_SLASH,
+  crouchKick: CROUCH_KICK,
+  jumpLightSlash: JUMP_LIGHT_SLASH,
+  jumpMediumSlash: JUMP_MEDIUM_SLASH,
+  jumpHeavySlash: JUMP_HEAVY_SLASH,
+  jumpKick: JUMP_KICK,
+};
+
 function isStandingState(state: CharacterState): boolean {
   return (
     state === CharacterState.IDLE ||
@@ -199,26 +214,27 @@ function isJumpState(state: CharacterState): boolean {
 export function getAttackFromInput(
   input: InputState,
   state: CharacterState,
+  moves: Record<string, AttackDefinition> = DEFAULT_MOVES,
 ): AttackDefinition | null {
   if (isInputPressed(input, InputBit.LIGHT_SLASH)) {
-    if (isCrouchState(state)) return CROUCH_LIGHT_SLASH;
-    if (isJumpState(state)) return JUMP_LIGHT_SLASH;
-    if (isStandingState(state)) return LIGHT_SLASH;
+    if (isCrouchState(state)) return moves.crouchLightSlash ?? null;
+    if (isJumpState(state)) return moves.jumpLightSlash ?? null;
+    if (isStandingState(state)) return moves.lightSlash ?? null;
   }
   if (isInputPressed(input, InputBit.MEDIUM_SLASH)) {
-    if (isCrouchState(state)) return CROUCH_MEDIUM_SLASH;
-    if (isJumpState(state)) return JUMP_MEDIUM_SLASH;
-    if (isStandingState(state)) return MEDIUM_SLASH;
+    if (isCrouchState(state)) return moves.crouchMediumSlash ?? null;
+    if (isJumpState(state)) return moves.jumpMediumSlash ?? null;
+    if (isStandingState(state)) return moves.mediumSlash ?? null;
   }
   if (isInputPressed(input, InputBit.HEAVY_SLASH)) {
-    if (isCrouchState(state)) return CROUCH_HEAVY_SLASH;
-    if (isJumpState(state)) return JUMP_HEAVY_SLASH;
-    if (isStandingState(state)) return HEAVY_SLASH;
+    if (isCrouchState(state)) return moves.crouchHeavySlash ?? null;
+    if (isJumpState(state)) return moves.jumpHeavySlash ?? null;
+    if (isStandingState(state)) return moves.heavySlash ?? null;
   }
   if (isInputPressed(input, InputBit.KICK)) {
-    if (isCrouchState(state)) return CROUCH_KICK;
-    if (isJumpState(state)) return JUMP_KICK;
-    if (isStandingState(state)) return KICK;
+    if (isCrouchState(state)) return moves.crouchKick ?? null;
+    if (isJumpState(state)) return moves.jumpKick ?? null;
+    if (isStandingState(state)) return moves.kick ?? null;
   }
   return null;
 }

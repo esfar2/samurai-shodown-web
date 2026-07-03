@@ -1,26 +1,34 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 
-import { CONFIG } from '../config';
 import type { Character } from './Character';
 import { CharacterState } from '../types/CharacterTypes';
 
 export class DebugCharacterRenderer {
-  private readonly width = CONFIG.CHARACTER_WIDTH;
-  private readonly height = CONFIG.CHARACTER_HEIGHT;
   private readonly graphics: Graphics;
+  private readonly nameLabel: Text;
 
-  constructor(
-    private readonly container: Container,
-    private readonly color: number,
-  ) {
+  constructor(private readonly container: Container) {
     this.graphics = new Graphics();
     this.container.addChild(this.graphics);
+
+    this.nameLabel = new Text({
+      text: '',
+      style: {
+        fontFamily: 'monospace',
+        fontSize: 10,
+        fill: 0xffffff,
+      },
+    });
+    this.nameLabel.anchor.set(0.5);
+    this.container.addChild(this.nameLabel);
   }
 
   render(character: Character): void {
-    const halfWidth = this.width / 2;
-
     this.graphics.clear();
+
+    this.nameLabel.text = character.definition.name;
+    this.nameLabel.x = character.position.x;
+    this.nameLabel.y = character.position.y - character.hurtbox.height - 14;
 
     // Hurtbox (green outline)
     this.graphics.rect(
@@ -33,15 +41,15 @@ export class DebugCharacterRenderer {
 
     // Character body
     this.graphics.rect(
-      character.position.x - halfWidth,
-      character.position.y - this.height,
-      this.width,
-      this.height,
+      character.hurtbox.x,
+      character.hurtbox.y,
+      character.hurtbox.width,
+      character.hurtbox.height,
     );
-    this.graphics.fill(this.color);
+    this.graphics.fill(character.color);
 
     // Facing indicator
-    const indicatorY = character.position.y - this.height / 2;
+    const indicatorY = character.position.y - character.hurtbox.height / 2;
     const indicatorLength = 12;
     const indicatorX = character.position.x;
     const direction = character.facing === 'right' ? 1 : -1;
@@ -67,31 +75,21 @@ export class DebugCharacterRenderer {
     if (this.isInBlockState(character)) {
       const shieldSize = 12;
       const shieldX = character.position.x - shieldSize / 2;
-      const shieldY = character.position.y - this.height - shieldSize - 4;
+      const shieldY = character.position.y - character.hurtbox.height - shieldSize - 4;
       this.graphics.rect(shieldX, shieldY, shieldSize, shieldSize);
       this.graphics.fill(0x00ffff);
     }
 
     // Health bar
-    const barWidth = this.width;
+    const barWidth = character.hurtbox.width;
     const barHeight = 4;
-    const barY = character.position.y - this.height - 8;
-    const healthPercent = character.health / CONFIG.DEFAULT_HEALTH;
+    const barY = character.position.y - character.hurtbox.height - 8;
+    const healthPercent = character.maxHealth > 0 ? character.health / character.maxHealth : 0;
 
-    this.graphics.rect(
-      character.position.x - halfWidth,
-      barY,
-      barWidth,
-      barHeight,
-    );
+    this.graphics.rect(character.hurtbox.x, barY, barWidth, barHeight);
     this.graphics.fill(0xff0000);
 
-    this.graphics.rect(
-      character.position.x - halfWidth,
-      barY,
-      barWidth * healthPercent,
-      barHeight,
-    );
+    this.graphics.rect(character.hurtbox.x, barY, barWidth * healthPercent, barHeight);
     this.graphics.fill(0x00ff00);
   }
 

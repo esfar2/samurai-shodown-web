@@ -12,16 +12,17 @@ import { Game } from '../../src/Game';
 import { CharacterState } from '../../src/types/CharacterTypes';
 import { CONFIG } from '../../src/config';
 import { InputBit } from '../../src/types/InputTypes';
-import {
-  CROUCH_KICK,
-  CROUCH_LIGHT_SLASH,
-  HEAVY_SLASH,
-  JUMP_KICK,
-  JUMP_LIGHT_SLASH,
-  KICK,
-  LIGHT_SLASH,
-  MEDIUM_SLASH,
-} from '../../src/combat/AttackDefinition';
+import { HAOHMARU } from '../../src/characters/definitions/Haohmaru';
+import { NAKORURU } from '../../src/characters/definitions/Nakoruru';
+
+const HAOHMARU_LIGHT_SLASH = HAOHMARU.moves.lightSlash;
+const HAOHMARU_MEDIUM_SLASH = HAOHMARU.moves.mediumSlash;
+const HAOHMARU_HEAVY_SLASH = HAOHMARU.moves.heavySlash;
+const HAOHMARU_KICK = HAOHMARU.moves.kick;
+const HAOHMARU_CROUCH_LIGHT_SLASH = HAOHMARU.moves.crouchLightSlash;
+const HAOHMARU_CROUCH_KICK = HAOHMARU.moves.crouchKick;
+const HAOHMARU_JUMP_LIGHT_SLASH = HAOHMARU.moves.jumpLightSlash;
+const HAOHMARU_JUMP_KICK = HAOHMARU.moves.jumpKick;
 
 describe('Character', () => {
   const frameTime = CONFIG.FRAME_TIME;
@@ -31,7 +32,12 @@ describe('Character', () => {
   });
 
   it('initializes at the given position and facing', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     expect(character.position).toEqual({ x: 80, y: CONFIG.GROUND_Y });
     expect(character.facing).toBe('right');
@@ -39,20 +45,77 @@ describe('Character', () => {
     expect(character.stateMachine.currentState).toBe(CharacterState.IDLE);
   });
 
-  it('initializes with full health and a hurtbox', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
-
-    expect(character.health).toBe(CONFIG.DEFAULT_HEALTH);
-    expect(character.hurtbox).toEqual({
-      x: 80 - CONFIG.CHARACTER_WIDTH / 2,
-      y: CONFIG.GROUND_Y - CONFIG.CHARACTER_HEIGHT,
-      width: CONFIG.CHARACTER_WIDTH,
-      height: CONFIG.CHARACTER_HEIGHT,
+  it('initializes with definition health, hurtbox, and color', () => {
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
     });
+
+    expect(character.health).toBe(HAOHMARU.health);
+    expect(character.maxHealth).toBe(HAOHMARU.health);
+    expect(character.hurtbox).toEqual({
+      x: 80 - HAOHMARU.hurtbox.width / 2,
+      y: CONFIG.GROUND_Y - HAOHMARU.hurtbox.height,
+      width: HAOHMARU.hurtbox.width,
+      height: HAOHMARU.hurtbox.height,
+    });
+    expect(character.color).toBe(HAOHMARU.color);
+  });
+
+  it('uses definition walk speed', () => {
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: NAKORURU,
+    });
+
+    character.update(InputBit.RIGHT, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.WALK_FORWARD);
+    expect(character.position.x).toBe(80 + NAKORURU.walkSpeed);
+    expect(character.velocity.x).toBe(NAKORURU.walkSpeed);
+  });
+
+  it('uses definition jump velocity', () => {
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: NAKORURU,
+    });
+
+    character.update(InputBit.UP, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.JUMP_RISE);
+    expect(character.velocity.y).toBe(NAKORURU.jumpVelocity);
+  });
+
+  it('uses definition attack data', () => {
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: NAKORURU,
+    });
+
+    character.update(InputBit.HEAVY_SLASH, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_HEAVY);
+    expect(character.currentAttack).toBe(NAKORURU.moves.heavySlash);
+    expect(character.currentAttack?.damage).toBeLessThan(HAOHMARU_HEAVY_SLASH.damage);
+    expect(character.currentAttack?.startup).toBeLessThan(HAOHMARU_HEAVY_SLASH.startup);
   });
 
   it('IDLE keeps velocity at 0', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(0, frameTime);
 
@@ -61,27 +124,42 @@ describe('Character', () => {
   });
 
   it('WALK_FORWARD moves position.x forward for a right-facing character', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.RIGHT, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.WALK_FORWARD);
-    expect(character.position.x).toBe(80 + CONFIG.WALK_SPEED);
-    expect(character.velocity.x).toBe(CONFIG.WALK_SPEED);
+    expect(character.position.x).toBe(80 + HAOHMARU.walkSpeed);
+    expect(character.velocity.x).toBe(HAOHMARU.walkSpeed);
   });
 
   it('WALK_BACKWARD moves position.x backward for a right-facing character', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.LEFT, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.WALK_BACKWARD);
-    expect(character.position.x).toBe(80 - CONFIG.WALK_SPEED);
-    expect(character.velocity.x).toBe(-CONFIG.WALK_SPEED);
+    expect(character.position.x).toBe(80 - HAOHMARU.walkSpeed);
+    expect(character.velocity.x).toBe(-HAOHMARU.walkSpeed);
   });
 
   it('CROUCH sets velocity.x to 0', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.DOWN, frameTime);
 
@@ -90,33 +168,48 @@ describe('Character', () => {
     expect(character.velocity.y).toBe(0);
   });
 
-  it('jump starts with velocity.y = JUMP_VELOCITY and leaves the ground', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+  it('jump starts with velocity.y = definition jump velocity and leaves the ground', () => {
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.UP, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.JUMP_RISE);
-    expect(character.velocity.y).toBe(CONFIG.JUMP_VELOCITY);
-    expect(character.position.y).toBe(CONFIG.GROUND_Y + CONFIG.JUMP_VELOCITY);
+    expect(character.velocity.y).toBe(HAOHMARU.jumpVelocity);
+    expect(character.position.y).toBe(CONFIG.GROUND_Y + HAOHMARU.jumpVelocity);
     expect(character.context.grounded).toBe(false);
   });
 
   it('gravity reduces upward velocity over time', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.UP, frameTime);
-    expect(character.velocity.y).toBe(CONFIG.JUMP_VELOCITY);
+    expect(character.velocity.y).toBe(HAOHMARU.jumpVelocity);
 
     for (let i = 0; i < 8; i += 1) {
       character.update(0, frameTime);
     }
 
     expect(character.stateMachine.currentState).toBe(CharacterState.JUMP_APEX);
-    expect(character.velocity.y).toBe(CONFIG.JUMP_VELOCITY + CONFIG.GRAVITY);
+    expect(character.velocity.y).toBe(HAOHMARU.jumpVelocity + CONFIG.GRAVITY);
   });
 
   it('lands on GROUND_Y and returns to IDLE', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.UP, frameTime);
 
@@ -137,17 +230,27 @@ describe('Character', () => {
   });
 
   it('left-facing character walks forward with LEFT input', () => {
-    const character = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+    const character = new Character({
+      x: 240,
+      y: CONFIG.GROUND_Y,
+      facing: 'left',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.LEFT, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.WALK_FORWARD);
-    expect(character.position.x).toBe(240 - CONFIG.WALK_SPEED);
-    expect(character.velocity.x).toBe(-CONFIG.WALK_SPEED);
+    expect(character.position.x).toBe(240 - HAOHMARU.walkSpeed);
+    expect(character.velocity.x).toBe(-HAOHMARU.walkSpeed);
   });
 
   it('airborne non-jump state is forced into JUMP_FALL', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.UP, frameTime);
     expect(character.stateMachine.currentState).toBe(CharacterState.JUMP_RISE);
@@ -163,62 +266,87 @@ describe('Character', () => {
   });
 
   it('pressing LIGHT_SLASH transitions to ATTACK_LIGHT', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.LIGHT_SLASH, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
-    expect(character.currentAttack).toBe(LIGHT_SLASH);
+    expect(character.currentAttack).toBe(HAOHMARU_LIGHT_SLASH);
   });
 
   it('pressing MEDIUM_SLASH transitions to ATTACK_MEDIUM', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.MEDIUM_SLASH, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_MEDIUM);
-    expect(character.currentAttack).toBe(MEDIUM_SLASH);
+    expect(character.currentAttack).toBe(HAOHMARU_MEDIUM_SLASH);
   });
 
   it('pressing HEAVY_SLASH transitions to ATTACK_HEAVY', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.HEAVY_SLASH, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_HEAVY);
-    expect(character.currentAttack).toBe(HEAVY_SLASH);
+    expect(character.currentAttack).toBe(HAOHMARU_HEAVY_SLASH);
   });
 
   it('pressing KICK transitions to ATTACK_KICK', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.KICK, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_KICK);
-    expect(character.currentAttack).toBe(KICK);
+    expect(character.currentAttack).toBe(HAOHMARU_KICK);
   });
 
   it('attack advances through startup, active, recovery, and returns to idle', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     // Frame 0: button press starts the attack (startup).
     character.update(InputBit.LIGHT_SLASH, frameTime);
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
     expect(character.activeHitboxes.length).toBe(0);
 
-    for (let i = 0; i < LIGHT_SLASH.startup - 1; i += 1) {
+    for (let i = 0; i < HAOHMARU_LIGHT_SLASH.startup - 1; i += 1) {
       character.update(0, frameTime);
       expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
       expect(character.activeHitboxes.length).toBe(0);
     }
 
-    for (let i = 0; i < LIGHT_SLASH.active; i += 1) {
+    for (let i = 0; i < HAOHMARU_LIGHT_SLASH.active; i += 1) {
       character.update(0, frameTime);
       expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
       expect(character.activeHitboxes.length).toBe(1);
     }
 
-    for (let i = 0; i < LIGHT_SLASH.recovery; i += 1) {
+    for (let i = 0; i < HAOHMARU_LIGHT_SLASH.recovery; i += 1) {
       character.update(0, frameTime);
       expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
       expect(character.activeHitboxes.length).toBe(0);
@@ -230,30 +358,45 @@ describe('Character', () => {
   });
 
   it('active frames produce a hitbox with damage and hitstun', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
-    character.startAttack(LIGHT_SLASH);
-    for (let i = 0; i < LIGHT_SLASH.startup; i += 1) {
+    character.startAttack(HAOHMARU_LIGHT_SLASH);
+    for (let i = 0; i < HAOHMARU_LIGHT_SLASH.startup; i += 1) {
       character.update(0, frameTime);
     }
 
     expect(character.activeHitboxes.length).toBe(1);
-    expect(character.activeHitboxes[0].damage).toBe(LIGHT_SLASH.damage);
-    expect(character.activeHitboxes[0].hitstun).toBe(LIGHT_SLASH.hitstun);
+    expect(character.activeHitboxes[0].damage).toBe(HAOHMARU_LIGHT_SLASH.damage);
+    expect(character.activeHitboxes[0].hitstun).toBe(HAOHMARU_LIGHT_SLASH.hitstun);
   });
 
   it('takeDamage reduces health and clamps at 0', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.takeDamage(25);
-    expect(character.health).toBe(CONFIG.DEFAULT_HEALTH - 25);
+    expect(character.health).toBe(HAOHMARU.health - 25);
 
     character.takeDamage(200);
     expect(character.health).toBe(0);
   });
 
   it('defender exits HIT_STUN after hitstun frames', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.enterHitStun(5);
     expect(character.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
@@ -267,7 +410,12 @@ describe('Character', () => {
   });
 
   it('cannot start an attack while in HIT_STUN', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.enterHitStun(5);
     character.update(InputBit.LIGHT_SLASH, frameTime);
@@ -277,7 +425,12 @@ describe('Character', () => {
   });
 
   it('cancels a mid-attack and allows a new attack after hitstun ends', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     // Start a light slash; move into the active frames so an attack is in progress.
     character.update(InputBit.LIGHT_SLASH, frameTime);
@@ -303,11 +456,16 @@ describe('Character', () => {
     // A fresh attack input should now start a new attack.
     character.update(InputBit.MEDIUM_SLASH, frameTime);
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_MEDIUM);
-    expect(character.currentAttack).toBe(MEDIUM_SLASH);
+    expect(character.currentAttack).toBe(HAOHMARU_MEDIUM_SLASH);
   });
 
   it('pressing LIGHT_SLASH while CROUCH starts a crouch attack', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.DOWN, frameTime);
     expect(character.stateMachine.currentState).toBe(CharacterState.CROUCH);
@@ -315,27 +473,37 @@ describe('Character', () => {
     character.update(InputBit.DOWN | InputBit.LIGHT_SLASH, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
-    expect(character.currentAttack).toBe(CROUCH_LIGHT_SLASH);
+    expect(character.currentAttack).toBe(HAOHMARU_CROUCH_LIGHT_SLASH);
     expect(character.currentAttack?.hitbox).toEqual({
       x: 14,
       y: -20,
-      width: 22,
+      width: 26,
       height: 12,
     });
   });
 
   it('pressing KICK while CROUCH starts a crouch kick', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.DOWN, frameTime);
     character.update(InputBit.DOWN | InputBit.KICK, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_KICK);
-    expect(character.currentAttack).toBe(CROUCH_KICK);
+    expect(character.currentAttack).toBe(HAOHMARU_CROUCH_KICK);
   });
 
   it('pressing LIGHT_SLASH while jumping starts a jump attack', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.UP, frameTime);
     expect(character.stateMachine.currentState).toBe(CharacterState.JUMP_RISE);
@@ -343,12 +511,17 @@ describe('Character', () => {
     character.update(InputBit.UP | InputBit.LIGHT_SLASH, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
-    expect(character.currentAttack).toBe(JUMP_LIGHT_SLASH);
+    expect(character.currentAttack).toBe(HAOHMARU_JUMP_LIGHT_SLASH);
     expect(character.currentAttack?.activeUntilLanding).toBe(true);
   });
 
   it('pressing KICK while falling starts a jump kick', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.UP, frameTime);
     // Move into the falling portion of the jump.
@@ -359,18 +532,23 @@ describe('Character', () => {
     character.update(InputBit.KICK, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_KICK);
-    expect(character.currentAttack).toBe(JUMP_KICK);
+    expect(character.currentAttack).toBe(HAOHMARU_JUMP_KICK);
   });
 
   it('jump attack stays active while airborne and clears on landing', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.UP | InputBit.LIGHT_SLASH, frameTime);
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
-    expect(character.currentAttack).toBe(JUMP_LIGHT_SLASH);
+    expect(character.currentAttack).toBe(HAOHMARU_JUMP_LIGHT_SLASH);
 
     // Wait past startup; the jump attack should remain active every frame.
-    for (let i = 0; i < JUMP_LIGHT_SLASH.startup; i += 1) {
+    for (let i = 0; i < HAOHMARU_JUMP_LIGHT_SLASH.startup; i += 1) {
       character.update(0, frameTime);
     }
     expect(character.activeHitboxes.length).toBe(1);
@@ -393,13 +571,18 @@ describe('Character', () => {
   });
 
   it('jump attack preserves jump momentum and does not zero velocity', () => {
-    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
 
     character.update(InputBit.UP | InputBit.KICK, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_KICK);
-    expect(character.currentAttack).toBe(JUMP_KICK);
-    expect(character.velocity.y).toBe(CONFIG.JUMP_VELOCITY);
+    expect(character.currentAttack).toBe(HAOHMARU_JUMP_KICK);
+    expect(character.velocity.y).toBe(HAOHMARU.jumpVelocity);
   });
 
   it('two-character setup in Game.ts can be created without errors', () => {

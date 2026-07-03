@@ -6,6 +6,8 @@ import { SceneManager } from '../../src/scenes/SceneManager';
 import { SimpleAI } from '../../src/ai/SimpleAI';
 import { InputBit } from '../../src/types/InputTypes';
 import { CONFIG } from '../../src/config';
+import { HAOHMARU } from '../../src/characters/definitions/Haohmaru';
+import { NAKORURU } from '../../src/characters/definitions/Nakoruru';
 import type { InputManager } from '../../src/InputManager';
 import type { Scene } from '../../src/scenes/Scene';
 
@@ -46,6 +48,8 @@ describe('GameScene', () => {
       sceneManager,
       'arcade',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
 
     expect(scene).toBeDefined();
@@ -59,6 +63,8 @@ describe('GameScene', () => {
       sceneManager,
       'vs',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
 
     expect(scene).toBeDefined();
@@ -72,10 +78,31 @@ describe('GameScene', () => {
       sceneManager,
       'practice',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
 
     expect(scene).toBeDefined();
     expect((scene as unknown as { mode: string }).mode).toBe('practice');
+  });
+
+  it('creates characters based on chosen definitions', () => {
+    const scene = new GameScene(
+      stage,
+      makeInput(),
+      sceneManager,
+      'vs',
+      createMenuScene,
+      NAKORURU,
+      HAOHMARU,
+    );
+
+    const exposed = scene as unknown as {
+      player1: { definition: typeof NAKORURU };
+      player2: { definition: typeof HAOHMARU };
+    };
+    expect(exposed.player1.definition).toBe(NAKORURU);
+    expect(exposed.player2.definition).toBe(HAOHMARU);
   });
 
   it('returns to the menu scene on BACK input', () => {
@@ -86,6 +113,8 @@ describe('GameScene', () => {
       sceneManager,
       'vs',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
     sceneManager.changeScene(scene);
 
@@ -108,6 +137,8 @@ describe('GameScene', () => {
       sceneManager,
       'vs',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
     sceneManager.changeScene(scene);
     const destroySpy = vi.spyOn(scene, 'destroy');
@@ -134,6 +165,8 @@ describe('GameScene', () => {
       sceneManager,
       'arcade',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
       fakeAI,
     );
 
@@ -158,6 +191,8 @@ describe('GameScene', () => {
       sceneManager,
       'vs',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
 
     const exposed = scene as unknown as {
@@ -178,6 +213,8 @@ describe('GameScene', () => {
       sceneManager,
       'practice',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
 
     const exposed = scene as unknown as {
@@ -198,6 +235,8 @@ describe('GameScene', () => {
       sceneManager,
       'practice',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
 
     const roundSystem = (scene as unknown as { roundSystem: { state: string; timer: number } }).roundSystem;
@@ -218,6 +257,8 @@ describe('GameScene', () => {
       sceneManager,
       'vs',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
     sceneManager.changeScene(scene);
 
@@ -249,6 +290,8 @@ describe('GameScene', () => {
       sceneManager,
       'vs',
       createMenuScene,
+      HAOHMARU,
+      NAKORURU,
     );
 
     const exposed = scene as unknown as {
