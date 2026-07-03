@@ -42,6 +42,13 @@ export class Game {
     this.loop.stop();
   }
 
+  destroy(): void {
+    this.loop.stop();
+    this.input.destroy();
+    this.renderer.clear();
+    this.renderer.destroy();
+  }
+
   private update(dt: number): void {
     const input = this.input.poll();
     this.player1.update(input, dt);

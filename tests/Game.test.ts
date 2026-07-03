@@ -1,19 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('../src/Renderer', () => ({
-  Renderer: vi.fn((container: HTMLElement) => {
-    const canvas = document.createElement('canvas');
-    return {
-      init: vi.fn().mockImplementation(() => {
-        container.appendChild(canvas);
-        return Promise.resolve();
-      }),
-      app: { canvas },
-      stage: { removeChildren: vi.fn() },
-      container,
-    };
-  }),
-}));
+vi.mock('../src/Renderer', async () => {
+  const { createMockRenderer } = await import('./mocks/RendererMock');
+  return {
+    Renderer: vi.fn((container: HTMLElement) => createMockRenderer(container)),
+  };
+});
 
 import { Game } from '../src/Game';
 import { Renderer } from '../src/Renderer';
@@ -53,13 +45,44 @@ describe('Game', () => {
     expect(() => game.stop()).not.toThrow();
   });
 
+  it('should expose a destroy method that cleans up loop, input, renderer, and stage', async () => {
+    const container = document.createElement('div');
+    const game = new Game(container);
+
+    await game.start();
+
+    const loopStopSpy = vi.spyOn(
+      (game as unknown as { loop: { stop: () => void } }).loop,
+      'stop',
+    );
+    const inputDestroySpy = vi.spyOn(
+      (game as unknown as { input: { destroy: () => void } }).input,
+      'destroy',
+    );
+    const rendererClearSpy = vi.spyOn(
+      (game as unknown as { renderer: { clear: () => void } }).renderer,
+      'clear',
+    );
+    const rendererDestroySpy = vi.spyOn(
+      (game as unknown as { renderer: { destroy: () => void } }).renderer,
+      'destroy',
+    );
+
+    expect(() => game.destroy()).not.toThrow();
+
+    expect(loopStopSpy).toHaveBeenCalled();
+    expect(inputDestroySpy).toHaveBeenCalled();
+    expect(rendererClearSpy).toHaveBeenCalled();
+    expect(rendererDestroySpy).toHaveBeenCalled();
+  });
+
   it('should handle renderer init failure gracefully', async () => {
     vi.mocked(Renderer).mockImplementationOnce(
       () =>
         ({
           init: vi.fn().mockRejectedValueOnce(new Error('WebGL unavailable')),
           app: { canvas: document.createElement('canvas') },
-          stage: { removeChildren: vi.fn() },
+          stage: { removeChildren: vi.fn(), addChild: vi.fn() },
           container: document.createElement('div'),
         }) as unknown as Renderer,
     );

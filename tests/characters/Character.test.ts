@@ -1,14 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('../../src/Renderer', () => ({
-  Renderer: vi.fn((container: HTMLElement) => ({
-    init: vi.fn().mockResolvedValue(undefined),
-    clear: vi.fn(),
-    stage: { removeChildren: vi.fn(), addChild: vi.fn() },
-    container,
-    app: { canvas: document.createElement('canvas') },
-  })),
-}));
+vi.mock('../../src/Renderer', async () => {
+  const { createMockRenderer } = await import('../mocks/RendererMock');
+  return {
+    Renderer: vi.fn((container: HTMLElement) => createMockRenderer(container)),
+  };
+});
 
 import { Character } from '../../src/characters/Character';
 import { Game } from '../../src/Game';
