@@ -8,10 +8,14 @@ export class Game {
   }
 
   async start(): Promise<void> {
-    await this.app.init({
-      resizeTo: this.container,
-      backgroundColor: 0x000000,
-    });
-    this.container.appendChild(this.app.canvas);
+    try {
+      await this.app.init({
+        resizeTo: this.container,
+        backgroundColor: 0x000000,
+      });
+      this.container.appendChild(this.app.canvas);
+    } catch (error) {
+      console.error('Failed to initialize PixiJS application:', error);
+    }
   }
 }
