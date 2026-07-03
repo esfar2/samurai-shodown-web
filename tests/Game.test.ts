@@ -1,19 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const mockInit = vi.fn();
-
-vi.mock('pixi.js', () => ({
-  Application: vi.fn(() => ({
-    init: mockInit,
-    canvas: document.createElement('canvas'),
-  })),
+vi.mock('../src/Renderer', () => ({
+  Renderer: vi.fn((container: HTMLElement) => {
+    const canvas = document.createElement('canvas');
+    return {
+      init: vi.fn().mockImplementation(() => {
+        container.appendChild(canvas);
+        return Promise.resolve();
+      }),
+      app: { canvas },
+      stage: { removeChildren: vi.fn() },
+      container,
+    };
+  }),
 }));
 
 import { Game } from '../src/Game';
+import { Renderer } from '../src/Renderer';
 
 describe('Game', () => {
   beforeEach(() => {
-    mockInit.mockReset().mockResolvedValue(undefined);
+    vi.clearAllMocks();
   });
 
   it('should be defined and expose async start and stop methods', () => {
@@ -26,21 +33,14 @@ describe('Game', () => {
     expect(game.start()).toBeInstanceOf(Promise);
   });
 
-  it('should initialize PixiJS with 320x224 internal resolution and pixelated rendering', async () => {
+  it('should initialize the renderer and start the game loop', async () => {
     const container = document.createElement('div');
     const game = new Game(container);
 
     await game.start();
 
-    expect(mockInit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        width: 320,
-        height: 224,
-        backgroundColor: 0x000000,
-      }),
-    );
+    expect(Renderer).toHaveBeenCalledWith(container);
     expect(container.querySelector('canvas')).toBeTruthy();
-    expect(container.querySelector('canvas')?.style.imageRendering).toBe('pixelated');
 
     game.stop();
   });
@@ -53,8 +53,17 @@ describe('Game', () => {
     expect(() => game.stop()).not.toThrow();
   });
 
-  it('should handle PixiJS init failure gracefully', async () => {
-    mockInit.mockRejectedValueOnce(new Error('WebGL unavailable'));
+  it('should handle renderer init failure gracefully', async () => {
+    vi.mocked(Renderer).mockImplementationOnce(
+      () =>
+        ({
+          init: vi.fn().mockRejectedValueOnce(new Error('WebGL unavailable')),
+          app: { canvas: document.createElement('canvas') },
+          stage: { removeChildren: vi.fn() },
+          container: document.createElement('div'),
+        }) as unknown as Renderer,
+    );
+
     const container = document.createElement('div');
     const game = new Game(container);
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});

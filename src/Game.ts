@@ -1,24 +1,18 @@
-import { Application } from 'pixi.js';
 import { GameLoop } from './GameLoop';
+import { Renderer } from './Renderer';
 
 export class Game {
-  private app: Application;
   private loop: GameLoop;
+  private renderer: Renderer;
 
-  constructor(private readonly container: HTMLElement) {
-    this.app = new Application();
+  constructor(container: HTMLElement) {
     this.loop = new GameLoop();
+    this.renderer = new Renderer(container);
   }
 
   async start(): Promise<void> {
     try {
-      await this.app.init({
-        width: 320,
-        height: 224,
-        backgroundColor: 0x000000,
-      });
-      this.container.appendChild(this.app.canvas);
-      this.app.canvas.style.imageRendering = 'pixelated';
+      await this.renderer.init();
       this.loop.start(
         (dt) => this.update(dt),
         (interp) => this.render(interp),
