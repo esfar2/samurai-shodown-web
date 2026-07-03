@@ -64,7 +64,6 @@ export class ParticleSystem {
       sizeMax?: number;
       angleMin?: number;
       angleMax?: number;
-      gravity?: number;
     } = {},
   ): void {
     const {

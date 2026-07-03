@@ -219,9 +219,12 @@ export class HUD {
     if (roundSystem.state === 'fighting') {
       this.winOverlay.visible = false;
       this.winOverlay.text = '';
+    } else if (roundSystem.state === 'ko' && !koVisible) {
+      this.winOverlay.visible = false;
+      this.winOverlay.text = '';
     } else {
       const winnerText = this.winnerText(roundSystem.winner);
-      if (roundSystem.state === 'ko' && koVisible) {
+      if (roundSystem.state === 'ko') {
         this.winOverlay.text = `K.O.\n${winnerText}`;
       } else if (roundSystem.state === 'timeover') {
         this.winOverlay.text = `TIME OVER\n${winnerText}`;
@@ -238,7 +241,7 @@ export class HUD {
     if (
       this.previousRoundState !== 'fighting' &&
       roundSystem.state === 'fighting' &&
-      roundSystem.p1Rounds + roundSystem.p2Rounds < 2
+      roundSystem.p1Rounds + roundSystem.p2Rounds <= 2
     ) {
       const roundNumber = roundSystem.p1Rounds + roundSystem.p2Rounds + 1;
       this.announceText.text = `ROUND ${roundNumber}\nFIGHT!`;

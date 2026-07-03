@@ -129,10 +129,21 @@ describe('HUD', () => {
     roundSystem.state = 'ko';
     roundSystem.winner = 2;
 
-    hud.update(player1, player2, roundSystem);
+    hud.update(player1, player2, roundSystem, true);
 
+    expect(hud.winOverlay.visible).toBe(true);
     expect(hud.winOverlay.text).toContain('K.O.');
     expect(hud.winOverlay.text).toContain('P2 WINS');
+  });
+
+  it('hides the win overlay during the K.O. freeze when koVisible is false', () => {
+    roundSystem.state = 'ko';
+    roundSystem.winner = 1;
+
+    hud.update(player1, player2, roundSystem, false);
+
+    expect(hud.winOverlay.visible).toBe(false);
+    expect(hud.winOverlay.text).toBe('');
   });
 
   it('shows a TIME OVER overlay when the round expires', () => {
