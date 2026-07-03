@@ -1,5 +1,6 @@
 import type { InputState } from '../types/InputTypes';
-import { CharacterState, CharacterContext, StateDefinition } from '../types/CharacterTypes';
+import { CharacterState } from '../types/CharacterTypes';
+import type { CharacterContext, StateDefinition } from '../types/CharacterTypes';
 
 export class CharacterStateMachine {
   currentState: CharacterState;
