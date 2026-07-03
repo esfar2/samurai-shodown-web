@@ -14,6 +14,9 @@ export enum CharacterState {
   ATTACK_HEAVY = 'ATTACK_HEAVY',
   ATTACK_KICK = 'ATTACK_KICK',
   HIT_STUN = 'HIT_STUN',
+  BLOCK_STAND = 'BLOCK_STAND',
+  BLOCK_CROUCH = 'BLOCK_CROUCH',
+  BLOCK_STUN = 'BLOCK_STUN',
 }
 
 export interface CharacterContext {

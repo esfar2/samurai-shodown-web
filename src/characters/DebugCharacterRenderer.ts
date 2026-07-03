@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 
 import { CONFIG } from '../config';
 import type { Character } from './Character';
+import { CharacterState } from '../types/CharacterTypes';
 
 export class DebugCharacterRenderer {
   private readonly width = CONFIG.CHARACTER_WIDTH;
@@ -62,6 +63,15 @@ export class DebugCharacterRenderer {
       this.graphics.fill(0xffff00);
     }
 
+    // Block stun / guard indicator (blue shield above the head)
+    if (this.isInBlockState(character)) {
+      const shieldSize = 12;
+      const shieldX = character.position.x - shieldSize / 2;
+      const shieldY = character.position.y - this.height - shieldSize - 4;
+      this.graphics.rect(shieldX, shieldY, shieldSize, shieldSize);
+      this.graphics.fill(0x00ffff);
+    }
+
     // Health bar
     const barWidth = this.width;
     const barHeight = 4;
@@ -83,5 +93,14 @@ export class DebugCharacterRenderer {
       barHeight,
     );
     this.graphics.fill(0x00ff00);
+  }
+
+  private isInBlockState(character: Character): boolean {
+    const state = character.stateMachine.currentState;
+    return (
+      state === CharacterState.BLOCK_STUN ||
+      state === CharacterState.BLOCK_STAND ||
+      state === CharacterState.BLOCK_CROUCH
+    );
   }
 }

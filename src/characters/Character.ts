@@ -4,6 +4,7 @@ import { phase1StateDefinitions } from './StateDefinitions';
 import type { CharacterContext } from '../types/CharacterTypes';
 import { CharacterState } from '../types/CharacterTypes';
 import type { InputState } from '../types/InputTypes';
+import { InputBit, isInputPressed } from '../types/InputTypes';
 import type { Vec2 } from '../types/GameTypes';
 import type { AttackDefinition, Box, Hitbox } from '../combat/CombatTypes';
 import { getAttackFromInput } from '../combat/AttackDefinition';
@@ -14,6 +15,8 @@ function canStartAttackState(state: CharacterState): boolean {
     state === CharacterState.WALK_FORWARD ||
     state === CharacterState.WALK_BACKWARD ||
     state === CharacterState.CROUCH ||
+    state === CharacterState.BLOCK_STAND ||
+    state === CharacterState.BLOCK_CROUCH ||
     state === CharacterState.JUMP_RISE ||
     state === CharacterState.JUMP_APEX ||
     state === CharacterState.JUMP_FALL
@@ -37,6 +40,15 @@ function attackToState(attack: AttackDefinition): CharacterState | undefined {
   return undefined;
 }
 
+function isBackwardInput(input: InputState, facing: 'left' | 'right'): boolean {
+  const bit = facing === 'right' ? InputBit.LEFT : InputBit.RIGHT;
+  return isInputPressed(input, bit);
+}
+
+function isDownInput(input: InputState): boolean {
+  return isInputPressed(input, InputBit.DOWN);
+}
+
 export class Character {
   position: Vec2;
   velocity: Vec2;
@@ -50,6 +62,7 @@ export class Character {
   attackTimer: number;
   attackHasHit: boolean;
   hitstunTimer: number;
+  blockstunTimer: number;
 
   constructor(options: { x: number; y: number; facing: 'left' | 'right' }) {
     this.position = { x: options.x, y: options.y };
@@ -68,6 +81,7 @@ export class Character {
     this.attackTimer = 0;
     this.attackHasHit = false;
     this.hitstunTimer = 0;
+    this.blockstunTimer = 0;
   }
 
   private createHurtbox(): Box {
@@ -97,11 +111,51 @@ export class Character {
 
   enterHitStun(frames: number): void {
     this.hitstunTimer = frames;
-    this.currentAttack = null;
-    this.activeHitboxes = [];
-    this.attackTimer = 0;
-    this.attackHasHit = false;
+    this.clearAttack();
     this.stateMachine.changeState(CharacterState.HIT_STUN, this.context, 0);
+  }
+
+  enterBlockStun(frames: number): void {
+    this.blockstunTimer = frames;
+    this.clearAttack();
+    this.stateMachine.changeState(CharacterState.BLOCK_STUN, this.context, 0);
+  }
+
+  enterKnockdown(): void {
+    this.clearAttack();
+    this.stateMachine.changeState(CharacterState.KNOCKDOWN, this.context, 0);
+  }
+
+  applyPushback(amount: number, direction: 1 | -1): void {
+    this.position.x += amount * direction;
+  }
+
+  isBlocking(input: InputState): boolean {
+    const state = this.stateMachine.currentState;
+    if (state === CharacterState.WALK_BACKWARD || state === CharacterState.BLOCK_STAND) {
+      return isBackwardInput(input, this.facing);
+    }
+    if (state === CharacterState.CROUCH || state === CharacterState.BLOCK_CROUCH) {
+      return isBackwardInput(input, this.facing) && isDownInput(input);
+    }
+    return false;
+  }
+
+  isBlockingHigh(input: InputState): boolean {
+    const state = this.stateMachine.currentState;
+    return (
+      (state === CharacterState.WALK_BACKWARD || state === CharacterState.BLOCK_STAND) &&
+      isBackwardInput(input, this.facing)
+    );
+  }
+
+  isBlockingLow(input: InputState): boolean {
+    const state = this.stateMachine.currentState;
+    return (
+      (state === CharacterState.CROUCH || state === CharacterState.BLOCK_CROUCH) &&
+      isBackwardInput(input, this.facing) &&
+      isDownInput(input)
+    );
   }
 
   update(input: InputState, dt: number): void {
@@ -138,6 +192,8 @@ export class Character {
       state = this.stateMachine.currentState;
     }
 
+    const walkDirection = this.facing === 'right' ? 1 : -1;
+
     switch (state) {
       case CharacterState.IDLE:
       case CharacterState.KNOCKDOWN:
@@ -145,14 +201,16 @@ export class Character {
         this.velocity.y = 0;
         break;
       case CharacterState.WALK_FORWARD:
-        this.velocity.x = CONFIG.WALK_SPEED * (this.facing === 'right' ? 1 : -1);
+        this.velocity.x = CONFIG.WALK_SPEED * walkDirection;
         this.velocity.y = 0;
         break;
       case CharacterState.WALK_BACKWARD:
-        this.velocity.x = -CONFIG.WALK_SPEED * (this.facing === 'right' ? 1 : -1);
+      case CharacterState.BLOCK_STAND:
+        this.velocity.x = -CONFIG.WALK_SPEED * walkDirection;
         this.velocity.y = 0;
         break;
       case CharacterState.CROUCH:
+      case CharacterState.BLOCK_CROUCH:
         this.velocity.x = 0;
         this.velocity.y = 0;
         break;
@@ -165,6 +223,14 @@ export class Character {
         this.velocity.y = 0;
         this.hitstunTimer -= frameDelta;
         if (this.hitstunTimer <= 0) {
+          this.stateMachine.changeState(CharacterState.IDLE, this.context, input);
+        }
+        break;
+      case CharacterState.BLOCK_STUN:
+        this.velocity.x = 0;
+        this.velocity.y = 0;
+        this.blockstunTimer -= frameDelta;
+        if (this.blockstunTimer <= 0) {
           this.stateMachine.changeState(CharacterState.IDLE, this.context, input);
         }
         break;
@@ -203,15 +269,19 @@ export class Character {
       this.velocity.y = 0;
       this.context.grounded = true;
       if (this.currentAttack?.activeUntilLanding) {
-        this.currentAttack = null;
-        this.activeHitboxes = [];
-        this.attackTimer = 0;
-        this.attackHasHit = false;
+        this.clearAttack();
         this.stateMachine.changeState(CharacterState.IDLE, this.context, 0);
       }
     }
 
     this.hurtbox = this.createHurtbox();
+  }
+
+  private clearAttack(): void {
+    this.currentAttack = null;
+    this.activeHitboxes = [];
+    this.attackTimer = 0;
+    this.attackHasHit = false;
   }
 
   private advanceAttack(frameDelta: number): void {
@@ -243,10 +313,7 @@ export class Character {
 
     const total = activeStart + attack.active + attack.recovery;
     if (this.attackTimer >= total) {
-      this.currentAttack = null;
-      this.activeHitboxes = [];
-      this.attackTimer = 0;
-      this.attackHasHit = false;
+      this.clearAttack();
       this.stateMachine.changeState(CharacterState.IDLE, this.context, 0);
     }
   }

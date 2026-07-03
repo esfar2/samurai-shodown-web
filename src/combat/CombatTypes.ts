@@ -19,4 +19,9 @@ export interface AttackDefinition {
   hitbox: Box;
   hitstun: number;
   activeUntilLanding?: boolean;
+  blockableHigh: boolean;
+  blockableLow: boolean;
+  chipDamageRatio?: number;
+  knockdown?: boolean;
+  blockstun?: number;
 }

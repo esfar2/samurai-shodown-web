@@ -4,6 +4,7 @@ import { InputBit, InputState, isInputPressed } from '../types/InputTypes';
 export const JUMP_RISE_DURATION = 8;
 export const JUMP_APEX_DURATION = 4;
 export const KNOCKDOWN_DURATION = 30;
+export const BLOCK_STUN_THRESHOLD = 0;
 
 function isForward(input: InputState, facing: CharacterContext['facing']): boolean {
   const bit = facing === 'right' ? InputBit.RIGHT : InputBit.LEFT;
@@ -28,8 +29,8 @@ export const phase1StateDefinitions: StateDefinition[] = [
     name: CharacterState.IDLE,
     onUpdate: (ctx, input) => {
       if (isForward(input, ctx.facing)) return CharacterState.WALK_FORWARD;
-      if (isBackward(input, ctx.facing)) return CharacterState.WALK_BACKWARD;
       if (isDown(input)) return CharacterState.CROUCH;
+      if (isBackward(input, ctx.facing)) return CharacterState.WALK_BACKWARD;
       if (isUp(input)) return CharacterState.JUMP_RISE;
       return null;
     },
@@ -53,17 +54,40 @@ export const phase1StateDefinitions: StateDefinition[] = [
       if (isBackward(input, ctx.facing)) {
         if (isDown(input)) return CharacterState.CROUCH;
         if (isUp(input)) return CharacterState.JUMP_RISE;
-        return null;
+        return CharacterState.BLOCK_STAND;
       }
       return CharacterState.IDLE;
     },
   },
   {
     name: CharacterState.CROUCH,
-    onUpdate: (_ctx, input) => {
+    onUpdate: (ctx, input) => {
       if (!isDown(input)) return CharacterState.IDLE;
+      if (isBackward(input, ctx.facing)) return CharacterState.BLOCK_CROUCH;
       return null;
     },
+  },
+  {
+    name: CharacterState.BLOCK_STAND,
+    onUpdate: (ctx, input) => {
+      if (isForward(input, ctx.facing)) return CharacterState.WALK_FORWARD;
+      if (!isBackward(input, ctx.facing)) return CharacterState.IDLE;
+      if (isDown(input)) return CharacterState.BLOCK_CROUCH;
+      if (isUp(input)) return CharacterState.JUMP_RISE;
+      return null;
+    },
+  },
+  {
+    name: CharacterState.BLOCK_CROUCH,
+    onUpdate: (ctx, input) => {
+      if (!isDown(input)) return CharacterState.IDLE;
+      if (!isBackward(input, ctx.facing)) return CharacterState.CROUCH;
+      return null;
+    },
+  },
+  {
+    name: CharacterState.BLOCK_STUN,
+    onUpdate: () => null,
   },
   {
     name: CharacterState.JUMP_RISE,
