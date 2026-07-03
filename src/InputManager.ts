@@ -16,16 +16,33 @@ export class InputManager {
   private lastPressed = new Map<string, number>();
   private counter = 0;
 
+  private readonly onKeyDown = (e: KeyboardEvent): void => {
+    this.handleKeyDown(e.code);
+    if (Object.values(this.bindings).includes(e.code)) {
+      e.preventDefault();
+    }
+  };
+
+  private readonly onKeyUp = (e: KeyboardEvent): void => {
+    this.handleKeyUp(e.code);
+    if (Object.values(this.bindings).includes(e.code)) {
+      e.preventDefault();
+    }
+  };
+
   constructor(
     private bindings: Record<GameButton, string> = DEFAULT_KEYBOARD_BINDINGS,
   ) {
-    window.addEventListener('keydown', (e) => this.handleKeyDown(e.code));
-    window.addEventListener('keyup', (e) => this.handleKeyUp(e.code));
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
   }
 
   handleKeyDown(code: string): void {
+    const wasPressed = this.keys.get(code) === true;
     this.keys.set(code, true);
-    this.lastPressed.set(code, ++this.counter);
+    if (!wasPressed) {
+      this.lastPressed.set(code, ++this.counter);
+    }
   }
 
   handleKeyUp(code: string): void {
@@ -57,13 +74,21 @@ export class InputManager {
     return state;
   }
 
+  destroy(): void {
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+  }
+
   private isPressed(button: GameButton): boolean {
     return !!this.keys.get(this.bindings[button]);
   }
 
   private pollGamepad(): InputState {
     let state = 0;
-    const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) {
+      return state;
+    }
+    const gamepads = navigator.getGamepads();
     for (const gp of gamepads) {
       if (!gp) continue;
       const x = gp.axes[0] ?? 0;
@@ -80,7 +105,7 @@ export class InputManager {
     return state;
   }
 
-  private applySOCD(raw: Record<string, boolean>): Record<string, boolean> {
+  private applySOCD(raw: Record<GameButton, boolean>): Record<GameButton, boolean> {
     const cleaned = { ...raw };
     if (raw.left && raw.right) {
       const leftTime = this.lastPressed.get(this.bindings[GameButton.LEFT]) ?? 0;
