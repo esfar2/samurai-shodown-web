@@ -8,12 +8,15 @@ import type { Vec2 } from '../types/GameTypes';
 import type { AttackDefinition, Box, Hitbox } from '../combat/CombatTypes';
 import { getAttackFromInput } from '../combat/AttackDefinition';
 
-function isNeutralLikeState(state: CharacterState): boolean {
+function canStartAttackState(state: CharacterState): boolean {
   return (
     state === CharacterState.IDLE ||
     state === CharacterState.WALK_FORWARD ||
     state === CharacterState.WALK_BACKWARD ||
-    state === CharacterState.CROUCH
+    state === CharacterState.CROUCH ||
+    state === CharacterState.JUMP_RISE ||
+    state === CharacterState.JUMP_APEX ||
+    state === CharacterState.JUMP_FALL
   );
 }
 
@@ -24,6 +27,14 @@ function isAttackState(state: CharacterState): boolean {
     state === CharacterState.ATTACK_HEAVY ||
     state === CharacterState.ATTACK_KICK
   );
+}
+
+function attackToState(attack: AttackDefinition): CharacterState | undefined {
+  if (attack.name.includes('Light Slash')) return CharacterState.ATTACK_LIGHT;
+  if (attack.name.includes('Medium Slash')) return CharacterState.ATTACK_MEDIUM;
+  if (attack.name.includes('Heavy Slash')) return CharacterState.ATTACK_HEAVY;
+  if (attack.name.includes('Kick')) return CharacterState.ATTACK_KICK;
+  return undefined;
 }
 
 export class Character {
@@ -74,13 +85,7 @@ export class Character {
     this.attackHasHit = false;
     this.activeHitboxes = [];
 
-    const stateMap: Record<string, CharacterState> = {
-      'Light Slash': CharacterState.ATTACK_LIGHT,
-      'Medium Slash': CharacterState.ATTACK_MEDIUM,
-      'Heavy Slash': CharacterState.ATTACK_HEAVY,
-      Kick: CharacterState.ATTACK_KICK,
-    };
-    const nextState = stateMap[attack.name];
+    const nextState = attackToState(attack);
     if (nextState !== undefined) {
       this.stateMachine.changeState(nextState, this.context, 0);
     }
@@ -109,9 +114,18 @@ export class Character {
 
     let state = this.stateMachine.currentState;
 
+    // Apply jump impulse immediately when entering JUMP_RISE, before an
+    // attack transition on the same frame can skip the JUMP_RISE switch case.
+    let appliedJumpImpulseThisFrame = false;
+    if (state === CharacterState.JUMP_RISE && this.stateMachine.stateTime === 0) {
+      this.velocity.y = CONFIG.JUMP_VELOCITY;
+      this.context.grounded = false;
+      appliedJumpImpulseThisFrame = true;
+    }
+
     let startedAttackThisFrame = false;
-    if (this.currentAttack === null && isNeutralLikeState(state)) {
-      const attack = getAttackFromInput(input);
+    if (this.currentAttack === null && canStartAttackState(state)) {
+      const attack = getAttackFromInput(input, state);
       if (attack !== null) {
         this.startAttack(attack);
         startedAttackThisFrame = true;
@@ -142,12 +156,6 @@ export class Character {
         this.velocity.x = 0;
         this.velocity.y = 0;
         break;
-      case CharacterState.JUMP_RISE:
-        if (this.context.stateTime === 0) {
-          this.velocity.y = CONFIG.JUMP_VELOCITY;
-          this.context.grounded = false;
-        }
-        break;
       case CharacterState.JUMP_APEX:
       case CharacterState.JUMP_FALL:
         this.velocity.y += CONFIG.GRAVITY * frameDelta;
@@ -164,8 +172,14 @@ export class Character {
       case CharacterState.ATTACK_MEDIUM:
       case CharacterState.ATTACK_HEAVY:
       case CharacterState.ATTACK_KICK:
-        this.velocity.x = 0;
-        this.velocity.y = 0;
+        if (this.currentAttack?.activeUntilLanding) {
+          if (!appliedJumpImpulseThisFrame) {
+            this.velocity.y += CONFIG.GRAVITY * frameDelta;
+          }
+        } else {
+          this.velocity.x = 0;
+          this.velocity.y = 0;
+        }
         break;
       default:
         break;
@@ -175,7 +189,8 @@ export class Character {
       !this.context.grounded &&
       state !== CharacterState.JUMP_RISE &&
       state !== CharacterState.JUMP_APEX &&
-      state !== CharacterState.JUMP_FALL
+      state !== CharacterState.JUMP_FALL &&
+      !(isAttackState(state) && this.currentAttack?.activeUntilLanding)
     ) {
       this.stateMachine.changeState(CharacterState.JUMP_FALL, this.context, input);
     }
@@ -187,6 +202,13 @@ export class Character {
       this.position.y = CONFIG.GROUND_Y;
       this.velocity.y = 0;
       this.context.grounded = true;
+      if (this.currentAttack?.activeUntilLanding) {
+        this.currentAttack = null;
+        this.activeHitboxes = [];
+        this.attackTimer = 0;
+        this.attackHasHit = false;
+        this.stateMachine.changeState(CharacterState.IDLE, this.context, 0);
+      }
     }
 
     this.hurtbox = this.createHurtbox();
@@ -224,6 +246,7 @@ export class Character {
       this.currentAttack = null;
       this.activeHitboxes = [];
       this.attackTimer = 0;
+      this.attackHasHit = false;
       this.stateMachine.changeState(CharacterState.IDLE, this.context, 0);
     }
   }

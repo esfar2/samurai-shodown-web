@@ -18,4 +18,5 @@ export interface AttackDefinition {
   damage: number;
   hitbox: Box;
   hitstun: number;
+  activeUntilLanding?: boolean;
 }

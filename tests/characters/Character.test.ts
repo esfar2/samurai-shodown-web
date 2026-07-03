@@ -13,7 +13,11 @@ import { CharacterState } from '../../src/types/CharacterTypes';
 import { CONFIG } from '../../src/config';
 import { InputBit } from '../../src/types/InputTypes';
 import {
+  CROUCH_KICK,
+  CROUCH_LIGHT_SLASH,
   HEAVY_SLASH,
+  JUMP_KICK,
+  JUMP_LIGHT_SLASH,
   KICK,
   LIGHT_SLASH,
   MEDIUM_SLASH,
@@ -300,6 +304,102 @@ describe('Character', () => {
     character.update(InputBit.MEDIUM_SLASH, frameTime);
     expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_MEDIUM);
     expect(character.currentAttack).toBe(MEDIUM_SLASH);
+  });
+
+  it('pressing LIGHT_SLASH while CROUCH starts a crouch attack', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.DOWN, frameTime);
+    expect(character.stateMachine.currentState).toBe(CharacterState.CROUCH);
+
+    character.update(InputBit.DOWN | InputBit.LIGHT_SLASH, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+    expect(character.currentAttack).toBe(CROUCH_LIGHT_SLASH);
+    expect(character.currentAttack?.hitbox).toEqual({
+      x: 14,
+      y: -20,
+      width: 22,
+      height: 12,
+    });
+  });
+
+  it('pressing KICK while CROUCH starts a crouch kick', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.DOWN, frameTime);
+    character.update(InputBit.DOWN | InputBit.KICK, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_KICK);
+    expect(character.currentAttack).toBe(CROUCH_KICK);
+  });
+
+  it('pressing LIGHT_SLASH while jumping starts a jump attack', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.UP, frameTime);
+    expect(character.stateMachine.currentState).toBe(CharacterState.JUMP_RISE);
+
+    character.update(InputBit.UP | InputBit.LIGHT_SLASH, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+    expect(character.currentAttack).toBe(JUMP_LIGHT_SLASH);
+    expect(character.currentAttack?.activeUntilLanding).toBe(true);
+  });
+
+  it('pressing KICK while falling starts a jump kick', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.UP, frameTime);
+    // Move into the falling portion of the jump.
+    while (character.stateMachine.currentState !== CharacterState.JUMP_FALL) {
+      character.update(0, frameTime);
+    }
+
+    character.update(InputBit.KICK, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_KICK);
+    expect(character.currentAttack).toBe(JUMP_KICK);
+  });
+
+  it('jump attack stays active while airborne and clears on landing', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.UP | InputBit.LIGHT_SLASH, frameTime);
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+    expect(character.currentAttack).toBe(JUMP_LIGHT_SLASH);
+
+    // Wait past startup; the jump attack should remain active every frame.
+    for (let i = 0; i < JUMP_LIGHT_SLASH.startup; i += 1) {
+      character.update(0, frameTime);
+    }
+    expect(character.activeHitboxes.length).toBe(1);
+
+    // Continue updating until landing.
+    let iterations = 0;
+    const maxIterations = 300;
+    while (
+      character.stateMachine.currentState !== CharacterState.IDLE &&
+      iterations < maxIterations
+    ) {
+      character.update(0, frameTime);
+      iterations += 1;
+    }
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.IDLE);
+    expect(character.currentAttack).toBeNull();
+    expect(character.activeHitboxes).toEqual([]);
+    expect(character.position.y).toBe(CONFIG.GROUND_Y);
+  });
+
+  it('jump attack preserves jump momentum and does not zero velocity', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.UP | InputBit.KICK, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_KICK);
+    expect(character.currentAttack).toBe(JUMP_KICK);
+    expect(character.velocity.y).toBe(CONFIG.JUMP_VELOCITY);
   });
 
   it('two-character setup in Game.ts can be created without errors', () => {
