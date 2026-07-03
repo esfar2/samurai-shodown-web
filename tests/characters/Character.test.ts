@@ -12,6 +12,12 @@ import { Game } from '../../src/Game';
 import { CharacterState } from '../../src/types/CharacterTypes';
 import { CONFIG } from '../../src/config';
 import { InputBit } from '../../src/types/InputTypes';
+import {
+  HEAVY_SLASH,
+  KICK,
+  LIGHT_SLASH,
+  MEDIUM_SLASH,
+} from '../../src/combat/AttackDefinition';
 
 describe('Character', () => {
   const frameTime = CONFIG.FRAME_TIME;
@@ -27,6 +33,18 @@ describe('Character', () => {
     expect(character.facing).toBe('right');
     expect(character.velocity).toEqual({ x: 0, y: 0 });
     expect(character.stateMachine.currentState).toBe(CharacterState.IDLE);
+  });
+
+  it('initializes with full health and a hurtbox', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    expect(character.health).toBe(CONFIG.DEFAULT_HEALTH);
+    expect(character.hurtbox).toEqual({
+      x: 80 - CONFIG.CHARACTER_WIDTH / 2,
+      y: CONFIG.GROUND_Y - CONFIG.CHARACTER_HEIGHT,
+      width: CONFIG.CHARACTER_WIDTH,
+      height: CONFIG.CHARACTER_HEIGHT,
+    });
   });
 
   it('IDLE keeps velocity at 0', () => {
@@ -138,6 +156,120 @@ describe('Character', () => {
     character.update(0, frameTime);
 
     expect(character.stateMachine.currentState).toBe(CharacterState.JUMP_FALL);
+  });
+
+  it('pressing LIGHT_SLASH transitions to ATTACK_LIGHT', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.LIGHT_SLASH, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+    expect(character.currentAttack).toBe(LIGHT_SLASH);
+  });
+
+  it('pressing MEDIUM_SLASH transitions to ATTACK_MEDIUM', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.MEDIUM_SLASH, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_MEDIUM);
+    expect(character.currentAttack).toBe(MEDIUM_SLASH);
+  });
+
+  it('pressing HEAVY_SLASH transitions to ATTACK_HEAVY', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.HEAVY_SLASH, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_HEAVY);
+    expect(character.currentAttack).toBe(HEAVY_SLASH);
+  });
+
+  it('pressing KICK transitions to ATTACK_KICK', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.update(InputBit.KICK, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_KICK);
+    expect(character.currentAttack).toBe(KICK);
+  });
+
+  it('attack advances through startup, active, recovery, and returns to idle', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    // Frame 0: button press starts the attack (startup).
+    character.update(InputBit.LIGHT_SLASH, frameTime);
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+    expect(character.activeHitboxes.length).toBe(0);
+
+    for (let i = 0; i < LIGHT_SLASH.startup - 1; i += 1) {
+      character.update(0, frameTime);
+      expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+      expect(character.activeHitboxes.length).toBe(0);
+    }
+
+    for (let i = 0; i < LIGHT_SLASH.active; i += 1) {
+      character.update(0, frameTime);
+      expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+      expect(character.activeHitboxes.length).toBe(1);
+    }
+
+    for (let i = 0; i < LIGHT_SLASH.recovery; i += 1) {
+      character.update(0, frameTime);
+      expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_LIGHT);
+      expect(character.activeHitboxes.length).toBe(0);
+    }
+
+    character.update(0, frameTime);
+    expect(character.stateMachine.currentState).toBe(CharacterState.IDLE);
+    expect(character.currentAttack).toBeNull();
+  });
+
+  it('active frames produce a hitbox with damage and hitstun', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.startAttack(LIGHT_SLASH);
+    for (let i = 0; i < LIGHT_SLASH.startup; i += 1) {
+      character.update(0, frameTime);
+    }
+
+    expect(character.activeHitboxes.length).toBe(1);
+    expect(character.activeHitboxes[0].damage).toBe(LIGHT_SLASH.damage);
+    expect(character.activeHitboxes[0].hitstun).toBe(LIGHT_SLASH.hitstun);
+  });
+
+  it('takeDamage reduces health and clamps at 0', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.takeDamage(25);
+    expect(character.health).toBe(CONFIG.DEFAULT_HEALTH - 25);
+
+    character.takeDamage(200);
+    expect(character.health).toBe(0);
+  });
+
+  it('defender exits HIT_STUN after hitstun frames', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.enterHitStun(5);
+    expect(character.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+
+    for (let i = 0; i < 5; i += 1) {
+      expect(character.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+      character.update(0, frameTime);
+    }
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.IDLE);
+  });
+
+  it('cannot start an attack while in HIT_STUN', () => {
+    const character = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+
+    character.enterHitStun(5);
+    character.update(InputBit.LIGHT_SLASH, frameTime);
+
+    expect(character.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+    expect(character.currentAttack).toBeNull();
   });
 
   it('two-character setup in Game.ts can be created without errors', () => {

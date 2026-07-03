@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { Character } from '../../src/characters/Character';
 import { DebugCharacterRenderer } from '../../src/characters/DebugCharacterRenderer';
+import { CONFIG } from '../../src/config';
+import { LIGHT_SLASH } from '../../src/combat/AttackDefinition';
 import type { Container } from 'pixi.js';
 
 interface MockGraphics {
@@ -95,6 +97,17 @@ describe('DebugCharacterRenderer', () => {
     expect(container.addChild).toHaveBeenCalledWith(mockPixi.graphicsInstances[0]);
   });
 
+  it('draws the hurtbox in green', () => {
+    const container = mockPixi.Container() as unknown as Container;
+    const renderer = new DebugCharacterRenderer(container, 0xff0000);
+    const character = new Character({ x: 100, y: 200, facing: 'right' });
+
+    renderer.render(character);
+
+    expect(mockPixi.calls.rect[0]).toEqual({ x: 84, y: 136, w: 32, h: 64 });
+    expect(mockPixi.calls.stroke[0]).toEqual({ width: 1, color: 0x00ff00 });
+  });
+
   it('draws the character rectangle at the expected bounds', () => {
     const container = mockPixi.Container() as unknown as Container;
     const renderer = new DebugCharacterRenderer(container, 0x00ff00);
@@ -103,8 +116,8 @@ describe('DebugCharacterRenderer', () => {
     renderer.render(character);
 
     expect(mockPixi.graphicsInstances[0].clear).toHaveBeenCalledTimes(1);
-    expect(mockPixi.calls.rect).toEqual([{ x: 84, y: 136, w: 32, h: 64 }]);
-    expect(mockPixi.calls.fill).toEqual([0x00ff00]);
+    expect(mockPixi.calls.rect[1]).toEqual({ x: 84, y: 136, w: 32, h: 64 });
+    expect(mockPixi.calls.fill[0]).toBe(0x00ff00);
   });
 
   it('draws the facing indicator pointing right when facing is right', () => {
@@ -135,6 +148,38 @@ describe('DebugCharacterRenderer', () => {
     expect(tail).toEqual({ x: 112, y: 168 });
     expect(head).toEqual({ x: 88, y: 168 });
     expect(head.x).toBeLessThan(tail.x);
+  });
+
+  it('draws active hitboxes in yellow', () => {
+    const container = mockPixi.Container() as unknown as Container;
+    const renderer = new DebugCharacterRenderer(container, 0xff0000);
+    const character = new Character({ x: 100, y: 200, facing: 'right' });
+
+    character.startAttack(LIGHT_SLASH);
+    for (let i = 0; i < LIGHT_SLASH.startup; i += 1) {
+      character.update(0, CONFIG.FRAME_TIME);
+    }
+
+    renderer.render(character);
+
+    expect(character.activeHitboxes.length).toBe(1);
+    const hitbox = character.activeHitboxes[0];
+    const drawn = mockPixi.calls.rect.find((r) => r.x === hitbox.x && r.y === hitbox.y);
+    expect(drawn).toBeDefined();
+    expect(mockPixi.calls.fill).toContain(0xffff00);
+  });
+
+  it('draws a health bar above the character', () => {
+    const container = mockPixi.Container() as unknown as Container;
+    const renderer = new DebugCharacterRenderer(container, 0xff0000);
+    const character = new Character({ x: 100, y: 200, facing: 'right' });
+
+    renderer.render(character);
+
+    const barY = 200 - CONFIG.CHARACTER_HEIGHT - 8;
+    expect(mockPixi.calls.rect).toContainEqual({ x: 84, y: barY, w: 32, h: 4 });
+    expect(mockPixi.calls.fill).toContain(0xff0000);
+    expect(mockPixi.calls.fill).toContain(0x00ff00);
   });
 
   it('reuses the same Graphics instance across multiple render calls', () => {

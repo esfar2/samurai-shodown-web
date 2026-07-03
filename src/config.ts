@@ -7,4 +7,7 @@ export const CONFIG = {
   GROUND_Y: 110,
   WALK_SPEED: 2,
   JUMP_VELOCITY: -8,
+  CHARACTER_WIDTH: 32,
+  CHARACTER_HEIGHT: 64,
+  DEFAULT_HEALTH: 100,
 } as const;

@@ -1,6 +1,7 @@
 import { CONFIG } from './config';
 import { Character } from './characters/Character';
 import { DebugCharacterRenderer } from './characters/DebugCharacterRenderer';
+import { CollisionSystem } from './combat/CollisionSystem';
 import { GameLoop } from './GameLoop';
 import { InputManager } from './InputManager';
 import { Renderer } from './Renderer';
@@ -13,6 +14,7 @@ export class Game {
   private player2: Character;
   private player1Renderer: DebugCharacterRenderer;
   private player2Renderer: DebugCharacterRenderer;
+  private collisionSystem: CollisionSystem;
 
   constructor(container: HTMLElement) {
     this.loop = new GameLoop();
@@ -24,6 +26,7 @@ export class Game {
 
     this.player1Renderer = new DebugCharacterRenderer(this.renderer.stage, 0xff0000);
     this.player2Renderer = new DebugCharacterRenderer(this.renderer.stage, 0x0000ff);
+    this.collisionSystem = new CollisionSystem();
   }
 
   async start(): Promise<void> {
@@ -53,10 +56,11 @@ export class Game {
     const input = this.input.poll();
     this.player1.update(input, dt);
     this.player2.update(input, dt);
+    this.collisionSystem.check(this.player1, this.player2);
+    this.collisionSystem.check(this.player2, this.player1);
   }
 
   private render(_interpolation: number): void {
-    this.renderer.clear();
     this.player1Renderer.render(this.player1);
     this.player2Renderer.render(this.player2);
   }

@@ -1,0 +1,110 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+
+import { Character } from '../../src/characters/Character';
+import { CollisionSystem } from '../../src/combat/CollisionSystem';
+import { LIGHT_SLASH } from '../../src/combat/AttackDefinition';
+import { CharacterState } from '../../src/types/CharacterTypes';
+import { CONFIG } from '../../src/config';
+
+describe('CollisionSystem', () => {
+  const frameTime = CONFIG.FRAME_TIME;
+
+  let collisionSystem: CollisionSystem;
+
+  beforeEach(() => {
+    collisionSystem = new CollisionSystem();
+  });
+
+  function advanceToActive(character: Character): void {
+    for (let i = 0; i < LIGHT_SLASH.startup; i += 1) {
+      character.update(0, frameTime);
+    }
+  }
+
+  it('detects a hit when hitbox overlaps hurtbox', () => {
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    attacker.startAttack(LIGHT_SLASH);
+    advanceToActive(attacker);
+
+    expect(attacker.activeHitboxes.length).toBeGreaterThan(0);
+
+    collisionSystem.check(attacker, defender);
+
+    expect(defender.health).toBe(CONFIG.DEFAULT_HEALTH - LIGHT_SLASH.damage);
+    expect(defender.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+  });
+
+  it('deals damage on hit', () => {
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    attacker.startAttack(LIGHT_SLASH);
+    advanceToActive(attacker);
+
+    const previousHealth = defender.health;
+    collisionSystem.check(attacker, defender);
+
+    expect(defender.health).toBe(previousHealth - LIGHT_SLASH.damage);
+  });
+
+  it('puts defender into HIT_STUN with the attack hitstun duration', () => {
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    attacker.startAttack(LIGHT_SLASH);
+    advanceToActive(attacker);
+    collisionSystem.check(attacker, defender);
+
+    expect(defender.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+    expect(defender.hitstunTimer).toBe(LIGHT_SLASH.hitstun);
+  });
+
+  it('does not hit when attack is out of range', () => {
+    const attacker = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    attacker.startAttack(LIGHT_SLASH);
+    advanceToActive(attacker);
+    collisionSystem.check(attacker, defender);
+
+    expect(defender.health).toBe(CONFIG.DEFAULT_HEALTH);
+    expect(defender.stateMachine.currentState).not.toBe(CharacterState.HIT_STUN);
+  });
+
+  it('does not hit when defender is already in HIT_STUN', () => {
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    attacker.startAttack(LIGHT_SLASH);
+    advanceToActive(attacker);
+
+    defender.enterHitStun(10);
+    const previousHealth = defender.health;
+
+    collisionSystem.check(attacker, defender);
+
+    expect(defender.health).toBe(previousHealth);
+  });
+
+  it('only damages once per attack active window', () => {
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    attacker.startAttack(LIGHT_SLASH);
+    advanceToActive(attacker);
+
+    collisionSystem.check(attacker, defender);
+    const healthAfterFirstHit = defender.health;
+    expect(attacker.attackHasHit).toBe(true);
+
+    // Force defender out of hitstun and attempt a second hit from the same attack.
+    defender.stateMachine.changeState(CharacterState.IDLE, defender.context, 0);
+    defender.hitstunTimer = 0;
+
+    collisionSystem.check(attacker, defender);
+
+    expect(defender.health).toBe(healthAfterFirstHit);
+  });
+});

@@ -93,4 +93,24 @@ export const phase1StateDefinitions: StateDefinition[] = [
       return null;
     },
   },
+  {
+    name: CharacterState.ATTACK_LIGHT,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.ATTACK_MEDIUM,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.ATTACK_HEAVY,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.ATTACK_KICK,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.HIT_STUN,
+    onUpdate: () => null,
+  },
 ];

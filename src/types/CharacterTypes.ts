@@ -9,6 +9,11 @@ export enum CharacterState {
   JUMP_APEX = 'JUMP_APEX',
   JUMP_FALL = 'JUMP_FALL',
   KNOCKDOWN = 'KNOCKDOWN',
+  ATTACK_LIGHT = 'ATTACK_LIGHT',
+  ATTACK_MEDIUM = 'ATTACK_MEDIUM',
+  ATTACK_HEAVY = 'ATTACK_HEAVY',
+  ATTACK_KICK = 'ATTACK_KICK',
+  HIT_STUN = 'HIT_STUN',
 }
 
 export interface CharacterContext {

@@ -9,6 +9,7 @@ vi.mock('../src/Renderer', async () => {
 
 import { Game } from '../src/Game';
 import { Renderer } from '../src/Renderer';
+import { CONFIG } from '../src/config';
 
 describe('Game', () => {
   beforeEach(() => {
@@ -99,5 +100,14 @@ describe('Game', () => {
     );
 
     consoleSpy.mockRestore();
+  });
+
+  it('should run a frame update including collision system without errors', () => {
+    const container = document.createElement('div');
+    const game = new Game(container);
+
+    expect(() => {
+      (game as unknown as { update: (dt: number) => void }).update(CONFIG.FRAME_TIME);
+    }).not.toThrow();
   });
 });
