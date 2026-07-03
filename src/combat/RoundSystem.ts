@@ -2,12 +2,14 @@ import { CONFIG } from '../config';
 import { Character } from '../characters/Character';
 import { CharacterState } from '../types/CharacterTypes';
 
-export type RoundState = 'fighting' | 'ko' | 'timeover' | 'resetting';
+export type RoundState = 'fighting' | 'ko' | 'timeover';
 
 export class RoundSystem {
   state: RoundState;
   timer: number;
   winner: 1 | 2 | null;
+  p1Rounds: number;
+  p2Rounds: number;
   private resetDelayElapsed: number;
   private readonly p1StartX: number;
   private readonly p2StartX: number;
@@ -18,6 +20,8 @@ export class RoundSystem {
     this.state = 'fighting';
     this.timer = CONFIG.ROUND_TIME * CONFIG.FPS;
     this.winner = null;
+    this.p1Rounds = 0;
+    this.p2Rounds = 0;
     this.resetDelayElapsed = 0;
   }
 
@@ -26,19 +30,16 @@ export class RoundSystem {
       this.timer -= dt / CONFIG.FRAME_TIME;
 
       if (player1.health <= 0) {
-        this.state = 'ko';
-        this.winner = 2;
+        this.endRoundByKo(2);
       } else if (player2.health <= 0) {
-        this.state = 'ko';
-        this.winner = 1;
+        this.endRoundByKo(1);
       } else if (this.timer <= 0) {
-        this.state = 'timeover';
         if (player1.health > player2.health) {
-          this.winner = 1;
+          this.endRoundByTimeover(1);
         } else if (player2.health > player1.health) {
-          this.winner = 2;
+          this.endRoundByTimeover(2);
         } else {
-          this.winner = null;
+          this.endRoundByTimeover(null);
         }
       }
     }
@@ -63,6 +64,26 @@ export class RoundSystem {
 
     if (player2 !== undefined) {
       this.resetCharacter(player2, this.p2StartX);
+    }
+  }
+
+  private endRoundByKo(winner: 1 | 2): void {
+    this.state = 'ko';
+    this.winner = winner;
+    if (winner === 1) {
+      this.p1Rounds += 1;
+    } else {
+      this.p2Rounds += 1;
+    }
+  }
+
+  private endRoundByTimeover(winner: 1 | 2 | null): void {
+    this.state = 'timeover';
+    this.winner = winner;
+    if (winner === 1) {
+      this.p1Rounds += 1;
+    } else if (winner === 2) {
+      this.p2Rounds += 1;
     }
   }
 

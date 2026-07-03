@@ -54,6 +54,25 @@ describe('RoundSystem', () => {
     expect(roundSystem.winner).toBe(2);
   });
 
+  it('tracks round wins for each player', () => {
+    player2.takeDamage(CONFIG.DEFAULT_HEALTH);
+    roundSystem.update(player1, player2, frameTime);
+
+    expect(roundSystem.p1Rounds).toBe(1);
+    expect(roundSystem.p2Rounds).toBe(0);
+  });
+
+  it('tracks round wins on timeout', () => {
+    while (roundSystem.timer > 1) {
+      roundSystem.update(player1, player2, frameTime);
+    }
+    player2.takeDamage(10);
+    roundSystem.update(player1, player2, frameTime);
+
+    expect(roundSystem.p1Rounds).toBe(1);
+    expect(roundSystem.p2Rounds).toBe(0);
+  });
+
   it('resets characters to starting health, positions, and idle state', () => {
     player1.takeDamage(50);
     player2.takeDamage(75);

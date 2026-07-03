@@ -12,6 +12,8 @@ export class HUD {
   readonly p2HealthFill: Graphics;
   readonly timerText: Text;
   readonly winOverlay: Text;
+  readonly p1RoundTicks: Graphics;
+  readonly p2RoundTicks: Graphics;
 
   constructor(private readonly stage: Container) {
     this.container = new Container();
@@ -27,8 +29,6 @@ export class HUD {
     this.container.addChild(p1Background);
 
     this.p1HealthFill = new Graphics();
-    this.p1HealthFill.rect(padding, top, this.maxHealthBarWidth, this.healthBarHeight);
-    this.p1HealthFill.fill(0x00ff00);
     this.container.addChild(this.p1HealthFill);
 
     // P2 health bar (top-right)
@@ -39,9 +39,17 @@ export class HUD {
     this.container.addChild(p2Background);
 
     this.p2HealthFill = new Graphics();
-    this.p2HealthFill.rect(p2X, top, this.maxHealthBarWidth, this.healthBarHeight);
-    this.p2HealthFill.fill(0x00ff00);
     this.container.addChild(this.p2HealthFill);
+
+    // Round win ticks
+    this.p1RoundTicks = new Graphics();
+    this.p1RoundTicks.x = padding;
+    this.p1RoundTicks.y = top + this.healthBarHeight + 2;
+    this.container.addChild(this.p1RoundTicks);
+
+    this.p2RoundTicks = new Graphics();
+    this.p2RoundTicks.y = top + this.healthBarHeight + 2;
+    this.container.addChild(this.p2RoundTicks);
 
     // Timer
     this.timerText = new Text({
@@ -74,11 +82,22 @@ export class HUD {
   }
 
   update(player1: Character, player2: Character, roundSystem: RoundSystem): void {
-    const p1Percent = player1.health / CONFIG.DEFAULT_HEALTH;
-    const p2Percent = player2.health / CONFIG.DEFAULT_HEALTH;
+    const padding = 10;
+    const top = 10;
+    const p1Percent = Math.max(0, player1.health / CONFIG.DEFAULT_HEALTH);
+    const p2Percent = Math.max(0, player2.health / CONFIG.DEFAULT_HEALTH);
 
-    this.p1HealthFill.scale.x = Math.max(0, p1Percent);
-    this.p2HealthFill.scale.x = Math.max(0, p2Percent);
+    this.p1HealthFill.clear();
+    this.p1HealthFill.rect(padding, top, this.maxHealthBarWidth * p1Percent, this.healthBarHeight);
+    this.p1HealthFill.fill(0x00ff00);
+
+    const p2X = CONFIG.INTERNAL_WIDTH - padding - this.maxHealthBarWidth;
+    const p2FillWidth = this.maxHealthBarWidth * p2Percent;
+    this.p2HealthFill.clear();
+    this.p2HealthFill.rect(p2X + this.maxHealthBarWidth - p2FillWidth, top, p2FillWidth, this.healthBarHeight);
+    this.p2HealthFill.fill(0x00ff00);
+
+    this.drawRoundTicks(roundSystem);
 
     const secondsRemaining = Math.max(0, Math.ceil(roundSystem.timer / CONFIG.FPS));
     this.timerText.text = String(secondsRemaining);
@@ -96,5 +115,24 @@ export class HUD {
       this.winOverlay.text = 'DRAW';
       this.winOverlay.visible = true;
     }
+  }
+
+  private drawRoundTicks(roundSystem: RoundSystem): void {
+    const padding = 10;
+    const tickSize = 4;
+    const tickGap = 2;
+
+    this.p1RoundTicks.clear();
+    for (let i = 0; i < roundSystem.p1Rounds; i += 1) {
+      this.p1RoundTicks.rect(i * (tickSize + tickGap), 0, tickSize, tickSize);
+    }
+    this.p1RoundTicks.fill(0xffff00);
+
+    this.p2RoundTicks.clear();
+    for (let i = 0; i < roundSystem.p2Rounds; i += 1) {
+      this.p2RoundTicks.rect(-(i + 1) * (tickSize + tickGap), 0, tickSize, tickSize);
+    }
+    this.p2RoundTicks.x = CONFIG.INTERNAL_WIDTH - padding;
+    this.p2RoundTicks.fill(0xffff00);
   }
 }

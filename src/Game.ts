@@ -62,11 +62,12 @@ export class Game {
   }
 
   private update(dt: number): void {
-    const input = this.input.poll();
-    this.player1.update(input, dt);
-    this.player2.update(input, dt);
-    this.collisionSystem.check(this.player1, this.player2, input);
-    this.collisionSystem.check(this.player2, this.player1, input);
+    if (this.roundSystem.state === 'fighting') {
+      const input = this.input.poll();
+      this.player1.update(input, dt);
+      this.player2.update(input, dt);
+      this.collisionSystem.checkBoth(this.player1, this.player2, input);
+    }
     this.roundSystem.update(this.player1, this.player2, dt);
     this.hud.update(this.player1, this.player2, this.roundSystem);
   }

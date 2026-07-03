@@ -110,4 +110,27 @@ describe('Game', () => {
       (game as unknown as { update: (dt: number) => void }).update(CONFIG.FRAME_TIME);
     }).not.toThrow();
   });
+
+  it('freezes character updates and collisions while the round is not fighting', () => {
+    const container = document.createElement('div');
+    const game = new Game(container);
+    const exposed = game as unknown as {
+      update: (dt: number) => void;
+      player1: { update: () => void };
+      player2: { update: () => void };
+      collisionSystem: { checkBoth: () => void };
+      roundSystem: { state: string };
+    };
+
+    const player1UpdateSpy = vi.spyOn(exposed.player1, 'update');
+    const player2UpdateSpy = vi.spyOn(exposed.player2, 'update');
+    const checkBothSpy = vi.spyOn(exposed.collisionSystem, 'checkBoth');
+
+    exposed.roundSystem.state = 'ko';
+    exposed.update(CONFIG.FRAME_TIME);
+
+    expect(player1UpdateSpy).not.toHaveBeenCalled();
+    expect(player2UpdateSpy).not.toHaveBeenCalled();
+    expect(checkBothSpy).not.toHaveBeenCalled();
+  });
 });

@@ -130,17 +130,6 @@ export class Character {
     this.position.x += amount * direction;
   }
 
-  isBlocking(input: InputState): boolean {
-    const state = this.stateMachine.currentState;
-    if (state === CharacterState.WALK_BACKWARD || state === CharacterState.BLOCK_STAND) {
-      return isBackwardInput(input, this.facing);
-    }
-    if (state === CharacterState.CROUCH || state === CharacterState.BLOCK_CROUCH) {
-      return isBackwardInput(input, this.facing) && isDownInput(input);
-    }
-    return false;
-  }
-
   isBlockingHigh(input: InputState): boolean {
     const state = this.stateMachine.currentState;
     return (

@@ -4,7 +4,6 @@ import { InputBit, InputState, isInputPressed } from '../types/InputTypes';
 export const JUMP_RISE_DURATION = 8;
 export const JUMP_APEX_DURATION = 4;
 export const KNOCKDOWN_DURATION = 30;
-export const BLOCK_STUN_THRESHOLD = 0;
 
 function isForward(input: InputState, facing: CharacterContext['facing']): boolean {
   const bit = facing === 'right' ? InputBit.RIGHT : InputBit.LEFT;

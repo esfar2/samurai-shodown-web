@@ -45,6 +45,26 @@ describe('HUD', () => {
     expect(hud.p2HealthFill.width).toBeCloseTo(expectedWidth, 4);
   });
 
+  it('anchors the P2 health bar so the right edge stays fixed as health drops', () => {
+    const padding = 10;
+    const expectedRightEdge = CONFIG.INTERNAL_WIDTH - padding;
+
+    player2.health = CONFIG.DEFAULT_HEALTH;
+    hud.update(player1, player2, roundSystem);
+    const fullBounds = hud.p2HealthFill.getBounds();
+    expect(fullBounds.x + fullBounds.width).toBeCloseTo(expectedRightEdge, 4);
+
+    player2.health = 30;
+    hud.update(player1, player2, roundSystem);
+    const partialBounds = hud.p2HealthFill.getBounds();
+    expect(partialBounds.x + partialBounds.width).toBeCloseTo(expectedRightEdge, 4);
+
+    player2.health = 0;
+    hud.update(player1, player2, roundSystem);
+    const emptyBounds = hud.p2HealthFill.getBounds();
+    expect(emptyBounds.x + emptyBounds.width).toBeCloseTo(expectedRightEdge, 4);
+  });
+
   it('updates the timer text with the current round time', () => {
     roundSystem.timer = 42 * CONFIG.FPS;
 
@@ -70,5 +90,17 @@ describe('HUD', () => {
     hud.update(player1, player2, roundSystem);
 
     expect(hud.winOverlay.visible).toBe(false);
+  });
+
+  it('draws round win ticks for each player', () => {
+    roundSystem.p1Rounds = 2;
+    roundSystem.p2Rounds = 1;
+
+    hud.update(player1, player2, roundSystem);
+
+    // Two ticks of size 4 with a gap of 2 gives a width of 10.
+    expect(hud.p1RoundTicks.getBounds().width).toBeCloseTo(10, 4);
+    // One tick gives a width of 4.
+    expect(hud.p2RoundTicks.getBounds().width).toBeCloseTo(4, 4);
   });
 });

@@ -1,7 +1,7 @@
 import { CONFIG } from '../config';
 import { Character } from '../characters/Character';
 import { CharacterState } from '../types/CharacterTypes';
-import type { Box } from './CombatTypes';
+import type { AttackDefinition, Box, Hitbox } from './CombatTypes';
 import type { InputState } from '../types/InputTypes';
 
 function boxesOverlap(a: Box, b: Box): boolean {
@@ -21,25 +21,66 @@ function isHittableState(state: CharacterState): boolean {
   );
 }
 
+interface AttackSnapshot {
+  currentAttack: AttackDefinition | null;
+  activeHitboxes: Hitbox[];
+  attackHasHit: boolean;
+}
+
+function snapshotAttack(character: Character): AttackSnapshot {
+  return {
+    currentAttack: character.currentAttack,
+    activeHitboxes: character.activeHitboxes.slice(),
+    attackHasHit: character.attackHasHit,
+  };
+}
+
 export class CollisionSystem {
+  checkBoth(player1: Character, player2: Character, input: InputState = 0): void {
+    const p1Snapshot = snapshotAttack(player1);
+    const p2Snapshot = snapshotAttack(player2);
+
+    const p1Hit = this.checkWithSnapshot(player1, p1Snapshot, player2, input);
+    const p2Hit = this.checkWithSnapshot(player2, p2Snapshot, player1, input);
+
+    if (p1Hit) {
+      player1.attackHasHit = true;
+    }
+    if (p2Hit) {
+      player2.attackHasHit = true;
+    }
+  }
+
   check(attacker: Character, defender: Character, input: InputState = 0): void {
+    const snapshot = snapshotAttack(attacker);
+    if (this.checkWithSnapshot(attacker, snapshot, defender, input)) {
+      attacker.attackHasHit = true;
+    }
+  }
+
+  private checkWithSnapshot(
+    attacker: Character,
+    snapshot: AttackSnapshot,
+    defender: Character,
+    input: InputState,
+  ): boolean {
     if (
-      attacker.currentAttack === null ||
-      attacker.activeHitboxes.length === 0 ||
-      attacker.attackHasHit
+      snapshot.currentAttack === null ||
+      snapshot.activeHitboxes.length === 0 ||
+      snapshot.attackHasHit
     ) {
-      return;
+      return false;
     }
 
     if (!isHittableState(defender.stateMachine.currentState)) {
-      return;
+      return false;
     }
 
-    const attack = attacker.currentAttack;
+    const attack = snapshot.currentAttack;
     const defenderDirection: 1 | -1 = attacker.facing === 'right' ? 1 : -1;
     const attackerDirection: 1 | -1 = defenderDirection === 1 ? -1 : 1;
 
-    for (const hitbox of attacker.activeHitboxes) {
+    for (const hitbox of snapshot.activeHitboxes) {
       if (!boxesOverlap(hitbox, defender.hurtbox)) {
         continue;
       }
@@ -52,14 +93,15 @@ export class CollisionSystem {
         this.applyHit(attacker, defender, attack, defenderDirection, attackerDirection);
       }
 
-      attacker.attackHasHit = true;
-      break;
+      return true;
     }
+
+    return false;
   }
 
   private applyBlock(
     defender: Character,
-    attack: import('./CombatTypes').AttackDefinition,
+    attack: AttackDefinition,
     defenderDirection: 1 | -1,
   ): void {
     const ratio = attack.chipDamageRatio ?? CONFIG.CHIP_DAMAGE_RATIO;
@@ -72,7 +114,7 @@ export class CollisionSystem {
   private applyHit(
     attacker: Character,
     defender: Character,
-    attack: import('./CombatTypes').AttackDefinition,
+    attack: AttackDefinition,
     defenderDirection: 1 | -1,
     attackerDirection: 1 | -1,
   ): void {

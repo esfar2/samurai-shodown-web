@@ -107,4 +107,29 @@ describe('CollisionSystem', () => {
 
     expect(defender.health).toBe(healthAfterFirstHit);
   });
+
+  it('allows both characters to hit each other simultaneously (trade)', () => {
+    const p1 = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const p2 = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    p1.startAttack(LIGHT_SLASH);
+    p2.startAttack(LIGHT_SLASH);
+    advanceToActive(p1);
+    advanceToActive(p2);
+
+    expect(p1.activeHitboxes.length).toBeGreaterThan(0);
+    expect(p2.activeHitboxes.length).toBeGreaterThan(0);
+
+    const p1HealthBefore = p1.health;
+    const p2HealthBefore = p2.health;
+
+    collisionSystem.checkBoth(p1, p2);
+
+    expect(p1.health).toBe(p1HealthBefore - LIGHT_SLASH.damage);
+    expect(p2.health).toBe(p2HealthBefore - LIGHT_SLASH.damage);
+    expect(p1.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+    expect(p2.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+    expect(p1.attackHasHit).toBe(true);
+    expect(p2.attackHasHit).toBe(true);
+  });
 });
