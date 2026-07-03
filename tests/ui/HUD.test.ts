@@ -103,4 +103,44 @@ describe('HUD', () => {
     // One tick gives a width of 4.
     expect(hud.p2RoundTicks.getBounds().width).toBeCloseTo(4, 4);
   });
+
+  it('uses theme colors for the timer and win overlay', () => {
+    roundSystem.winner = 1;
+    roundSystem.state = 'ko';
+
+    hud.update(player1, player2, roundSystem);
+
+    expect(hud.timerText.style.fill).toBe(0xf5f5f5);
+    expect(hud.winOverlay.style.fill).toBe(0x8b0000);
+  });
+
+  it('renders player names in uppercase', () => {
+    player1.definition = {
+      ...player1.definition,
+      name: 'Haohmaru',
+    };
+
+    hud.update(player1, player2, roundSystem);
+
+    expect(hud.p1NameText.text).toBe('HAOHMARU');
+  });
+
+  it('shows a K.O. overlay on knockout', () => {
+    roundSystem.state = 'ko';
+    roundSystem.winner = 2;
+
+    hud.update(player1, player2, roundSystem);
+
+    expect(hud.winOverlay.text).toContain('K.O.');
+    expect(hud.winOverlay.text).toContain('P2 WINS');
+  });
+
+  it('shows a TIME OVER overlay when the round expires', () => {
+    roundSystem.state = 'timeover';
+    roundSystem.winner = 1;
+
+    hud.update(player1, player2, roundSystem);
+
+    expect(hud.winOverlay.text).toContain('TIME OVER');
+  });
 });

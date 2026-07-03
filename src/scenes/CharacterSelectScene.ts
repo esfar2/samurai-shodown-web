@@ -1,4 +1,4 @@
-import { Container, Text } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 
 import { CONFIG } from '../config';
 import type { InputManager } from '../InputManager';
@@ -10,11 +10,16 @@ import type { GameMode } from './GameScene';
 import type { SceneManager } from './SceneManager';
 import type { Scene } from './Scene';
 import type { CharacterDefinition } from '../characters/CharacterDefinition';
+import { THEME, FONTS } from '../ui/Theme';
 
 export class CharacterSelectScene implements Scene {
   private readonly container: Container;
   private readonly characters: CharacterDefinition[] = [HAOHMARU, NAKORURU];
   private readonly itemTexts: Text[] = [];
+  private readonly itemGlows: Graphics[] = [];
+  private readonly background: Graphics;
+  private readonly titleText: Text;
+  private readonly hintText: Text;
   private selectedIndex = 0;
   private prevInput = 0;
   private awaitingKeyRelease = true;
@@ -29,48 +34,68 @@ export class CharacterSelectScene implements Scene {
     this.container = new Container();
     stage.addChild(this.container);
 
-    const title = new Text({
+    this.background = new Graphics();
+    this.drawBackground();
+    this.container.addChild(this.background);
+
+    this.titleText = new Text({
       text: 'SELECT CHARACTER',
       style: {
-        fontFamily: 'monospace',
-        fontSize: 24,
-        fill: 0xffffff,
+        fontFamily: FONTS.primary,
+        fontSize: FONTS.titleSize,
+        fill: THEME.ink,
+        fontWeight: 'bold',
+        dropShadow: {
+          color: THEME.glow,
+          blur: 8,
+          distance: 0,
+          alpha: 0.8,
+          angle: 0,
+        },
       },
     });
-    title.anchor.set(0.5);
-    title.x = CONFIG.INTERNAL_WIDTH / 2;
-    title.y = 40;
-    this.container.addChild(title);
+    this.titleText.anchor.set(0.5);
+    this.titleText.x = CONFIG.INTERNAL_WIDTH / 2;
+    this.titleText.y = 40;
+    this.container.addChild(this.titleText);
 
     this.characters.forEach((definition, index) => {
+      const x = CONFIG.INTERNAL_WIDTH / 4 + index * (CONFIG.INTERNAL_WIDTH / 2);
+
+      const glow = new Graphics();
+      this.container.addChild(glow);
+      this.itemGlows.push(glow);
+
       const text = new Text({
-        text: `${definition.name}\n${definition.archetype}`,
+        text: `${definition.name.toUpperCase()}\n${definition.archetype.toUpperCase()}`,
         style: {
-          fontFamily: 'monospace',
+          fontFamily: FONTS.primary,
           fontSize: 14,
-          fill: 0xaaaaaa,
+          fill: THEME.accent,
           align: 'center',
+          fontWeight: 'bold',
+          letterSpacing: 1,
         },
       });
       text.anchor.set(0.5);
-      text.x = CONFIG.INTERNAL_WIDTH / 4 + index * (CONFIG.INTERNAL_WIDTH / 2);
+      text.x = x;
       text.y = 100;
       this.container.addChild(text);
       this.itemTexts.push(text);
     });
 
-    const hint = new Text({
+    this.hintText = new Text({
       text: 'LEFT/RIGHT: choose  LIGHT SLASH/ENTER: confirm',
       style: {
-        fontFamily: 'monospace',
-        fontSize: 10,
-        fill: 0x888888,
+        fontFamily: FONTS.primary,
+        fontSize: FONTS.menuHintSize,
+        fill: THEME.muted,
       },
     });
-    hint.anchor.set(0.5);
-    hint.x = CONFIG.INTERNAL_WIDTH / 2;
-    hint.y = 170;
-    this.container.addChild(hint);
+    this.hintText.anchor.set(0.5);
+    this.hintText.x = CONFIG.INTERNAL_WIDTH / 2;
+    this.hintText.y = 170;
+    this.container.addChild(this.hintText);
 
     this.updateSelection();
   }
@@ -112,7 +137,7 @@ export class CharacterSelectScene implements Scene {
   }
 
   render(): void {
-    // Rendering is handled by the Text objects in the container.
+    // Rendering is handled by the Text/Graphics objects in the container.
   }
 
   destroy(): void {
@@ -126,7 +151,35 @@ export class CharacterSelectScene implements Scene {
 
   private updateSelection(): void {
     this.itemTexts.forEach((text, index) => {
-      text.style.fill = index === this.selectedIndex ? 0xffff00 : 0xaaaaaa;
+      if (index === this.selectedIndex) {
+        text.style.fill = THEME.ink;
+        text.style.dropShadow = {
+          color: THEME.glow,
+          blur: 6,
+          distance: 0,
+          alpha: 0.9,
+          angle: 0,
+        };
+        text.scale.set(1.15);
+      } else {
+        text.style.fill = THEME.accent;
+        text.style.dropShadow = false;
+        text.scale.set(1);
+      }
+    });
+
+    this.itemGlows.forEach((glow, index) => {
+      glow.clear();
+      if (index === this.selectedIndex) {
+        const text = this.itemTexts[index];
+        const lineCount = text.text.split('\n').length;
+        const longestLine = Math.max(...text.text.split('\n').map((line) => line.length));
+        const width = longestLine * (text.style.fontSize as number) * 0.58 + 16;
+        const height = lineCount * (text.style.fontSize as number) * 1.15 + 8;
+        glow.rect(text.x - width / 2, text.y - height / 2, width, height);
+        glow.stroke({ width: 2, color: THEME.glow });
+        glow.fill({ color: THEME.glow, alpha: 0.12 });
+      }
     });
   }
 
@@ -154,5 +207,29 @@ export class CharacterSelectScene implements Scene {
         p2Definition,
       ),
     );
+  }
+
+  private drawBackground(): void {
+    const { INTERNAL_WIDTH: w, INTERNAL_HEIGHT: h } = CONFIG;
+
+    this.background.clear();
+    this.background.rect(0, 0, w, h);
+    this.background.fill(THEME.background);
+
+    const steps = 12;
+    for (let i = 0; i < steps; i += 1) {
+      const ratio = i / steps;
+      const alpha = 0.05 * (1 - ratio);
+      const inset = ratio * Math.min(w, h) * 0.4;
+      this.background.rect(inset, inset, w - inset * 2, h - inset * 2);
+      this.background.fill({ color: THEME.danger, alpha });
+    }
+
+    for (let i = 0; i < h / 2; i += 4) {
+      const ratio = i / (h / 2);
+      const alpha = 0.015 * (1 - ratio);
+      this.background.rect(0, h - i, w, 4);
+      this.background.fill({ color: THEME.glow, alpha });
+    }
   }
 }

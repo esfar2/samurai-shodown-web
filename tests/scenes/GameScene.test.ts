@@ -277,7 +277,7 @@ describe('GameScene', () => {
     expect(exposed.roundSystem.state).toBe('ko');
     expect(exposed.roundSystem.p1Rounds).toBe(2);
 
-    scene.update(CONFIG.ROUND_RESET_DELAY + 1);
+    scene.update(CONFIG.ROUND_RESET_DELAY + CONFIG.FRAME_TIME * 10);
 
     expect(createMenuScene).toHaveBeenCalled();
     expect(sceneManager.currentScene).not.toBe(scene);

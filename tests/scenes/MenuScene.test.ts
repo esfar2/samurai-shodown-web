@@ -133,4 +133,13 @@ describe('MenuScene', () => {
 
     expect(destroySpy).toHaveBeenCalled();
   });
+
+  it('uses theme accent for unselected items and ink for the selected item', () => {
+    scene = new MenuScene(stage, makeInput(), sceneManager);
+    const renderer = (scene as unknown as { renderer: { itemTexts: Array<{ style: { fill: number | string; dropShadow?: unknown } }> } }).renderer;
+
+    expect(renderer.itemTexts[0].style.fill).toBe(0xf5f5f5);
+    expect(renderer.itemTexts[1].style.fill).toBe(0xc9a227);
+    expect(renderer.itemTexts[0].style.dropShadow).toBeDefined();
+  });
 });

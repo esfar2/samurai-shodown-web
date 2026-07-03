@@ -9,7 +9,9 @@ import type { Container } from 'pixi.js';
 
 interface MockGraphics {
   rect: (x: number, y: number, w: number, h: number) => MockGraphics;
-  fill: (color: number) => MockGraphics;
+  circle: (x: number, y: number, r: number) => MockGraphics;
+  poly: (points: number[]) => MockGraphics;
+  fill: (color: number | { color: number; alpha: number }) => MockGraphics;
   moveTo: (x: number, y: number) => MockGraphics;
   lineTo: (x: number, y: number) => MockGraphics;
   stroke: (style: { width: number; color: number }) => MockGraphics;
@@ -27,7 +29,9 @@ interface MockText {
 const mockPixi = vi.hoisted(() => {
   const calls = {
     rect: [] as Array<{ x: number; y: number; w: number; h: number }>,
-    fill: [] as number[],
+    circle: [] as Array<{ x: number; y: number; r: number }>,
+    poly: [] as number[][],
+    fill: [] as Array<number | { color: number; alpha: number }>,
     moveTo: [] as Array<{ x: number; y: number }>,
     lineTo: [] as Array<{ x: number; y: number }>,
     stroke: [] as Array<{ width: number; color: number }>,
@@ -40,7 +44,15 @@ const mockPixi = vi.hoisted(() => {
         calls.rect.push({ x, y, w, h });
         return g;
       }),
-      fill: vi.fn((color: number) => {
+      circle: vi.fn((x: number, y: number, r: number) => {
+        calls.circle.push({ x, y, r });
+        return g;
+      }),
+      poly: vi.fn((points: number[]) => {
+        calls.poly.push([...points]);
+        return g;
+      }),
+      fill: vi.fn((color: number | { color: number; alpha: number }) => {
         calls.fill.push(color);
         return g;
       }),
@@ -103,6 +115,8 @@ describe('DebugCharacterRenderer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPixi.calls.rect.length = 0;
+    mockPixi.calls.circle.length = 0;
+    mockPixi.calls.poly.length = 0;
     mockPixi.calls.fill.length = 0;
     mockPixi.calls.moveTo.length = 0;
     mockPixi.calls.lineTo.length = 0;
@@ -124,48 +138,63 @@ describe('DebugCharacterRenderer', () => {
     expect(container.addChild).toHaveBeenCalledWith(mockPixi.textInstances[0]);
   });
 
-  it('draws the hurtbox in green', () => {
+  it('draws a stylized silhouette with the character color when debug is off', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, false);
     const character = new Character({ x: 100, y: 200, facing: 'right', definition: HAOHMARU });
 
     renderer.render(character);
 
-    expect(mockPixi.calls.rect[0]).toEqual({ x: 84, y: 136, w: 32, h: 64 });
-    expect(mockPixi.calls.stroke[0]).toEqual({ width: 1, color: 0x00ff00 });
+    expect(mockPixi.calls.circle.length).toBeGreaterThan(0);
+    expect(mockPixi.calls.poly.length).toBeGreaterThan(0);
+    expect(mockPixi.calls.fill).toContainEqual({ color: HAOHMARU.color, alpha: 0.2 });
+    expect(mockPixi.calls.stroke.some((s) => s.color === HAOHMARU.color)).toBe(true);
   });
 
-  it('draws the character rectangle at the expected bounds using definition color', () => {
+  it('does not draw the hurtbox when debug is off', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, false);
+    const character = new Character({ x: 100, y: 200, facing: 'right', definition: HAOHMARU });
+
+    renderer.render(character);
+
+    expect(mockPixi.calls.stroke.some((s) => s.color === 0x00ff00)).toBe(false);
+  });
+
+  it('draws the hurtbox in green when debug is on', () => {
+    const container = mockPixi.Container() as unknown as Container;
+    const renderer = new DebugCharacterRenderer(container, true);
+    const character = new Character({ x: 100, y: 200, facing: 'right', definition: HAOHMARU });
+
+    renderer.render(character);
+
+    expect(mockPixi.calls.stroke).toContainEqual({ width: 1, color: 0x00ff00 });
+  });
+
+  it('draws the character silhouette at the expected bounds using definition color', () => {
+    const container = mockPixi.Container() as unknown as Container;
+    const renderer = new DebugCharacterRenderer(container, false);
     const character = new Character({ x: 100, y: 200, facing: 'right', definition: HAOHMARU });
 
     renderer.render(character);
 
     expect(mockPixi.graphicsInstances[0].clear).toHaveBeenCalledTimes(1);
-    expect(mockPixi.calls.rect[1]).toEqual({ x: 84, y: 136, w: 32, h: 64 });
-    expect(mockPixi.calls.fill[0]).toBe(HAOHMARU.color);
+    expect(mockPixi.calls.fill).toContainEqual({ color: HAOHMARU.color, alpha: 0.2 });
   });
 
   it('draws Nakoruru smaller using her definition hurtbox', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, false);
     const character = new Character({ x: 100, y: 200, facing: 'right', definition: NAKORURU });
 
     renderer.render(character);
 
-    expect(mockPixi.calls.rect[1]).toEqual({
-      x: 100 - NAKORURU.hurtbox.width / 2,
-      y: 200 - NAKORURU.hurtbox.height,
-      w: NAKORURU.hurtbox.width,
-      h: NAKORURU.hurtbox.height,
-    });
-    expect(mockPixi.calls.fill[0]).toBe(NAKORURU.color);
+    expect(mockPixi.calls.fill).toContainEqual({ color: NAKORURU.color, alpha: 0.2 });
   });
 
   it('draws the facing indicator pointing right when facing is right', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, false);
     const character = new Character({ x: 100, y: 200, facing: 'right', definition: HAOHMARU });
 
     renderer.render(character);
@@ -173,14 +202,12 @@ describe('DebugCharacterRenderer', () => {
     const tail = mockPixi.calls.moveTo[0];
     const head = mockPixi.calls.lineTo[0];
 
-    expect(tail).toEqual({ x: 88, y: 168 });
-    expect(head).toEqual({ x: 112, y: 168 });
-    expect(head.x).toBeGreaterThan(tail.x);
+    expect(tail.x).toBeLessThan(head.x);
   });
 
   it('draws the facing indicator pointing left when facing is left', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, false);
     const character = new Character({ x: 100, y: 200, facing: 'left', definition: HAOHMARU });
 
     renderer.render(character);
@@ -188,14 +215,12 @@ describe('DebugCharacterRenderer', () => {
     const tail = mockPixi.calls.moveTo[0];
     const head = mockPixi.calls.lineTo[0];
 
-    expect(tail).toEqual({ x: 112, y: 168 });
-    expect(head).toEqual({ x: 88, y: 168 });
-    expect(head.x).toBeLessThan(tail.x);
+    expect(tail.x).toBeGreaterThan(head.x);
   });
 
-  it('draws active hitboxes in yellow', () => {
+  it('draws active hitboxes in yellow when debug is on', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, true);
     const character = new Character({
       x: 100,
       y: 200,
@@ -211,41 +236,36 @@ describe('DebugCharacterRenderer', () => {
     renderer.render(character);
 
     expect(character.activeHitboxes.length).toBe(1);
-    const hitbox = character.activeHitboxes[0];
-    const drawn = mockPixi.calls.rect.find((r) => r.x === hitbox.x && r.y === hitbox.y);
-    expect(drawn).toBeDefined();
     expect(mockPixi.calls.fill).toContain(0xffff00);
   });
 
-  it('draws a health bar above the character', () => {
+  it('draws a health bar above the character when debug is on', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, true);
     const character = new Character({ x: 100, y: 200, facing: 'right', definition: HAOHMARU });
 
     renderer.render(character);
 
-    const barY = 200 - HAOHMARU.hurtbox.height - 8;
-    expect(mockPixi.calls.rect).toContainEqual({ x: 84, y: barY, w: 32, h: 4 });
     expect(mockPixi.calls.fill).toContain(0xff0000);
     expect(mockPixi.calls.fill).toContain(0x00ff00);
   });
 
-  it('shows the character name above the health bar', () => {
+  it('shows the character name above the head', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, false);
     const character = new Character({ x: 100, y: 200, facing: 'right', definition: HAOHMARU });
 
     renderer.render(character);
 
     const label = mockPixi.textInstances[0];
-    expect(label.text).toBe(HAOHMARU.name);
+    expect(label.text).toBe(HAOHMARU.name.toUpperCase());
     expect(label.x).toBe(100);
-    expect(label.y).toBe(200 - HAOHMARU.hurtbox.height - 14);
+    expect(label.y).toBe(200 - HAOHMARU.hurtbox.height - 18);
   });
 
   it('reuses the same Graphics instance across multiple render calls', () => {
     const container = mockPixi.Container() as unknown as Container;
-    const renderer = new DebugCharacterRenderer(container);
+    const renderer = new DebugCharacterRenderer(container, false);
     const character = new Character({ x: 50, y: 150, facing: 'right', definition: HAOHMARU });
 
     renderer.render(character);

@@ -6,8 +6,10 @@ import { CharacterState } from '../types/CharacterTypes';
 export class DebugCharacterRenderer {
   private readonly graphics: Graphics;
   private readonly nameLabel: Text;
+  showDebug = false;
 
-  constructor(private readonly container: Container) {
+  constructor(private readonly container: Container, showDebug = false) {
+    this.showDebug = showDebug;
     this.graphics = new Graphics();
     this.container.addChild(this.graphics);
 
@@ -16,7 +18,8 @@ export class DebugCharacterRenderer {
       style: {
         fontFamily: 'monospace',
         fontSize: 10,
-        fill: 0xffffff,
+        fill: 0xf5f5f5,
+        fontWeight: 'bold',
       },
     });
     this.nameLabel.anchor.set(0.5);
@@ -26,10 +29,66 @@ export class DebugCharacterRenderer {
   render(character: Character): void {
     this.graphics.clear();
 
-    this.nameLabel.text = character.definition.name;
+    this.nameLabel.text = character.definition.name.toUpperCase();
     this.nameLabel.x = character.position.x;
-    this.nameLabel.y = character.position.y - character.hurtbox.height - 14;
+    this.nameLabel.y = character.position.y - character.hurtbox.height - 18;
 
+    this.drawSilhouette(character);
+
+    if (this.showDebug) {
+      this.drawDebug(character);
+    }
+  }
+
+  private drawSilhouette(character: Character): void {
+    const { x, y } = character.position;
+    const w = character.hurtbox.width;
+    const h = character.hurtbox.height;
+    const halfW = w / 2;
+    const color = character.color;
+
+    // Head
+    const headRadius = halfW * 0.55;
+    const headY = y - h + headRadius + 2;
+
+    // Body polygon: shoulders -> waist -> legs -> feet
+    const shoulderY = y - h + headRadius * 2 + 2;
+    const waistY = y - h * 0.55;
+    const footY = y;
+
+    const silhouettePath = [
+      x - halfW * 0.85, shoulderY,
+      x + halfW * 0.85, shoulderY,
+      x + halfW * 0.55, waistY,
+      x + halfW * 0.45, footY,
+      x - halfW * 0.45, footY,
+      x - halfW * 0.55, waistY,
+    ];
+
+    // Inner glow (slightly smaller, translucent)
+    this.graphics.circle(x, headY, headRadius * 0.85);
+    this.graphics.fill({ color, alpha: 0.25 });
+
+    this.graphics.poly(silhouettePath);
+    this.graphics.fill({ color, alpha: 0.2 });
+
+    // Outline
+    this.graphics.circle(x, headY, headRadius);
+    this.graphics.stroke({ width: 2, color });
+
+    this.graphics.poly(silhouettePath);
+    this.graphics.stroke({ width: 2, color });
+
+    // Facing indicator (small slash near head)
+    const indicatorY = headY;
+    const indicatorLength = 6;
+    const direction = character.facing === 'right' ? 1 : -1;
+    this.graphics.moveTo(x + direction * headRadius, indicatorY - 2);
+    this.graphics.lineTo(x + direction * (headRadius + indicatorLength), indicatorY);
+    this.graphics.stroke({ width: 2, color: 0xffffff });
+  }
+
+  private drawDebug(character: Character): void {
     // Hurtbox (green outline)
     this.graphics.rect(
       character.hurtbox.x,
@@ -38,32 +97,6 @@ export class DebugCharacterRenderer {
       character.hurtbox.height,
     );
     this.graphics.stroke({ width: 1, color: 0x00ff00 });
-
-    // Character body
-    this.graphics.rect(
-      character.hurtbox.x,
-      character.hurtbox.y,
-      character.hurtbox.width,
-      character.hurtbox.height,
-    );
-    this.graphics.fill(character.color);
-
-    // Facing indicator
-    const indicatorY = character.position.y - character.hurtbox.height / 2;
-    const indicatorLength = 12;
-    const indicatorX = character.position.x;
-    const direction = character.facing === 'right' ? 1 : -1;
-
-    const tailX = indicatorX - indicatorLength * direction;
-    const headX = indicatorX + indicatorLength * direction;
-
-    this.graphics.moveTo(tailX, indicatorY);
-    this.graphics.lineTo(headX, indicatorY);
-    this.graphics.moveTo(headX, indicatorY);
-    this.graphics.lineTo(headX - 5 * direction, indicatorY - 4);
-    this.graphics.moveTo(headX, indicatorY);
-    this.graphics.lineTo(headX - 5 * direction, indicatorY + 4);
-    this.graphics.stroke({ width: 2, color: 0xffffff });
 
     // Active hitboxes (yellow)
     for (const hitbox of character.activeHitboxes) {

@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { Character } from '../../src/characters/Character';
 import { CollisionSystem } from '../../src/combat/CollisionSystem';
 import { LIGHT_SLASH } from '../../src/combat/AttackDefinition';
 import { CharacterState } from '../../src/types/CharacterTypes';
+import { InputBit } from '../../src/types/InputTypes';
 import { CONFIG } from '../../src/config';
 
 describe('CollisionSystem', () => {
@@ -131,5 +132,45 @@ describe('CollisionSystem', () => {
     expect(p2.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
     expect(p1.attackHasHit).toBe(true);
     expect(p2.attackHasHit).toBe(true);
+  });
+
+  it('triggers the onHit callback when a hit connects', () => {
+    const onHit = vi.fn();
+    const system = new CollisionSystem({ onHit });
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    attacker.startAttack(LIGHT_SLASH);
+    advanceToActive(attacker);
+    system.check(attacker, defender);
+
+    expect(onHit).toHaveBeenCalledOnce();
+    expect(onHit).toHaveBeenCalledWith(
+      attacker,
+      defender,
+      expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }),
+    );
+  });
+
+  it('triggers the onBlock callback when an attack is blocked', () => {
+    const onBlock = vi.fn();
+    const system = new CollisionSystem({ onBlock });
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    // Put defender into standing block by walking backward.
+    defender.stateMachine.changeState(CharacterState.WALK_BACKWARD, defender.context, 0);
+
+    attacker.startAttack(LIGHT_SLASH);
+    advanceToActive(attacker);
+
+    // Input is held backward relative to defender's facing (defender faces left, so RIGHT is back).
+    system.check(attacker, defender, InputBit.RIGHT);
+
+    expect(onBlock).toHaveBeenCalledOnce();
+    expect(onBlock).toHaveBeenCalledWith(
+      defender,
+      expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }),
+    );
   });
 });
