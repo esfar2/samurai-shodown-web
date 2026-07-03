@@ -9,6 +9,8 @@ const DEFAULT_KEYBOARD_BINDINGS: Record<GameButton, string> = {
   [GameButton.MEDIUM_SLASH]: 'KeyS',
   [GameButton.HEAVY_SLASH]: 'KeyD',
   [GameButton.KICK]: 'KeyF',
+  [GameButton.CONFIRM]: 'Enter',
+  [GameButton.BACK]: 'Escape',
 };
 
 export class InputManager {
@@ -56,10 +58,16 @@ export class InputManager {
       down: this.isPressed(GameButton.DOWN) || !!(gp & InputBit.DOWN),
       left: this.isPressed(GameButton.LEFT) || !!(gp & InputBit.LEFT),
       right: this.isPressed(GameButton.RIGHT) || !!(gp & InputBit.RIGHT),
-      lightSlash: this.isPressed(GameButton.LIGHT_SLASH) || !!(gp & InputBit.LIGHT_SLASH),
-      mediumSlash: this.isPressed(GameButton.MEDIUM_SLASH) || !!(gp & InputBit.MEDIUM_SLASH),
-      heavySlash: this.isPressed(GameButton.HEAVY_SLASH) || !!(gp & InputBit.HEAVY_SLASH),
+      lightSlash:
+        this.isPressed(GameButton.LIGHT_SLASH) || !!(gp & InputBit.LIGHT_SLASH),
+      mediumSlash:
+        this.isPressed(GameButton.MEDIUM_SLASH) ||
+        !!(gp & InputBit.MEDIUM_SLASH),
+      heavySlash:
+        this.isPressed(GameButton.HEAVY_SLASH) || !!(gp & InputBit.HEAVY_SLASH),
       kick: this.isPressed(GameButton.KICK) || !!(gp & InputBit.KICK),
+      confirm: this.isPressed(GameButton.CONFIRM) || !!(gp & InputBit.CONFIRM),
+      back: this.isPressed(GameButton.BACK) || !!(gp & InputBit.BACK),
     };
     const cleaned = this.applySOCD(raw);
     let state = 0;
@@ -71,6 +79,8 @@ export class InputManager {
     if (cleaned.mediumSlash) state |= InputBit.MEDIUM_SLASH;
     if (cleaned.heavySlash) state |= InputBit.HEAVY_SLASH;
     if (cleaned.kick) state |= InputBit.KICK;
+    if (cleaned.confirm) state |= InputBit.CONFIRM;
+    if (cleaned.back) state |= InputBit.BACK;
     return state;
   }
 
@@ -105,11 +115,14 @@ export class InputManager {
     return state;
   }
 
-  private applySOCD(raw: Record<GameButton, boolean>): Record<GameButton, boolean> {
+  private applySOCD(
+    raw: Record<GameButton, boolean>,
+  ): Record<GameButton, boolean> {
     const cleaned = { ...raw };
     if (raw.left && raw.right) {
       const leftTime = this.lastPressed.get(this.bindings[GameButton.LEFT]) ?? 0;
-      const rightTime = this.lastPressed.get(this.bindings[GameButton.RIGHT]) ?? 0;
+      const rightTime =
+        this.lastPressed.get(this.bindings[GameButton.RIGHT]) ?? 0;
       cleaned.left = leftTime > rightTime;
       cleaned.right = rightTime > leftTime;
     }

@@ -10,6 +10,8 @@ vi.mock('../src/Renderer', async () => {
 import { Game } from '../src/Game';
 import { Renderer } from '../src/Renderer';
 import { CONFIG } from '../src/config';
+import { MenuScene } from '../src/scenes/MenuScene';
+import { SceneManager } from '../src/scenes/SceneManager';
 
 describe('Game', () => {
   beforeEach(() => {
@@ -46,32 +48,29 @@ describe('Game', () => {
     expect(() => game.stop()).not.toThrow();
   });
 
-  it('should expose a destroy method that cleans up loop, input, renderer, and stage', async () => {
+  it('should expose a destroy method that cleans up loop, scene manager, input, renderer, and stage', async () => {
     const container = document.createElement('div');
     const game = new Game(container);
 
     await game.start();
 
-    const loopStopSpy = vi.spyOn(
-      (game as unknown as { loop: { stop: () => void } }).loop,
-      'stop',
-    );
-    const inputDestroySpy = vi.spyOn(
-      (game as unknown as { input: { destroy: () => void } }).input,
-      'destroy',
-    );
-    const rendererClearSpy = vi.spyOn(
-      (game as unknown as { renderer: { clear: () => void } }).renderer,
-      'clear',
-    );
-    const rendererDestroySpy = vi.spyOn(
-      (game as unknown as { renderer: { destroy: () => void } }).renderer,
-      'destroy',
-    );
+    const exposed = game as unknown as {
+      loop: { stop: () => void };
+      sceneManager: SceneManager;
+      input: { destroy: () => void };
+      renderer: { clear: () => void; destroy: () => void };
+    };
+
+    const loopStopSpy = vi.spyOn(exposed.loop, 'stop');
+    const sceneManagerDestroySpy = vi.spyOn(exposed.sceneManager, 'destroy');
+    const inputDestroySpy = vi.spyOn(exposed.input, 'destroy');
+    const rendererClearSpy = vi.spyOn(exposed.renderer, 'clear');
+    const rendererDestroySpy = vi.spyOn(exposed.renderer, 'destroy');
 
     expect(() => game.destroy()).not.toThrow();
 
     expect(loopStopSpy).toHaveBeenCalled();
+    expect(sceneManagerDestroySpy).toHaveBeenCalled();
     expect(inputDestroySpy).toHaveBeenCalled();
     expect(rendererClearSpy).toHaveBeenCalled();
     expect(rendererDestroySpy).toHaveBeenCalled();
@@ -102,35 +101,56 @@ describe('Game', () => {
     consoleSpy.mockRestore();
   });
 
-  it('should run a frame update including collision system without errors', () => {
+  it('should bootstrap with a SceneManager that starts at the menu scene', async () => {
     const container = document.createElement('div');
     const game = new Game(container);
 
-    expect(() => {
-      (game as unknown as { update: (dt: number) => void }).update(CONFIG.FRAME_TIME);
-    }).not.toThrow();
-  });
+    await game.start();
 
-  it('freezes character updates and collisions while the round is not fighting', () => {
-    const container = document.createElement('div');
-    const game = new Game(container);
-    const exposed = game as unknown as {
-      update: (dt: number) => void;
-      player1: { update: () => void };
-      player2: { update: () => void };
-      collisionSystem: { checkBoth: () => void };
-      roundSystem: { state: string };
+    const { sceneManager } = game as unknown as {
+      sceneManager: SceneManager;
     };
 
-    const player1UpdateSpy = vi.spyOn(exposed.player1, 'update');
-    const player2UpdateSpy = vi.spyOn(exposed.player2, 'update');
-    const checkBothSpy = vi.spyOn(exposed.collisionSystem, 'checkBoth');
+    expect(sceneManager.currentScene).toBeInstanceOf(MenuScene);
 
-    exposed.roundSystem.state = 'ko';
-    exposed.update(CONFIG.FRAME_TIME);
+    game.stop();
+  });
 
-    expect(player1UpdateSpy).not.toHaveBeenCalled();
-    expect(player2UpdateSpy).not.toHaveBeenCalled();
-    expect(checkBothSpy).not.toHaveBeenCalled();
+  it('should delegate update to the scene manager', async () => {
+    const container = document.createElement('div');
+    const game = new Game(container);
+
+    await game.start();
+
+    const { sceneManager } = game as unknown as {
+      sceneManager: SceneManager;
+    };
+    const updateSpy = vi.spyOn(sceneManager, 'update');
+
+    (game as unknown as { update: (dt: number) => void }).update(
+      CONFIG.FRAME_TIME,
+    );
+
+    expect(updateSpy).toHaveBeenCalledWith(CONFIG.FRAME_TIME);
+
+    game.stop();
+  });
+
+  it('should delegate render to the scene manager', async () => {
+    const container = document.createElement('div');
+    const game = new Game(container);
+
+    await game.start();
+
+    const { sceneManager } = game as unknown as {
+      sceneManager: SceneManager;
+    };
+    const renderSpy = vi.spyOn(sceneManager, 'render');
+
+    (game as unknown as { render: (interpolation: number) => void }).render(0);
+
+    expect(renderSpy).toHaveBeenCalled();
+
+    game.stop();
   });
 });

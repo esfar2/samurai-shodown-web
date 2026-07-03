@@ -36,12 +36,17 @@ function snapshotAttack(character: Character): AttackSnapshot {
 }
 
 export class CollisionSystem {
-  checkBoth(player1: Character, player2: Character, input: InputState = 0): void {
+  checkBoth(
+    player1: Character,
+    player2: Character,
+    p1Input: InputState = 0,
+    p2Input: InputState = p1Input,
+  ): void {
     const p1Snapshot = snapshotAttack(player1);
     const p2Snapshot = snapshotAttack(player2);
 
-    const p1Hit = this.checkWithSnapshot(player1, p1Snapshot, player2, input);
-    const p2Hit = this.checkWithSnapshot(player2, p2Snapshot, player1, input);
+    const p1Hit = this.checkWithSnapshot(player1, p1Snapshot, player2, p2Input);
+    const p2Hit = this.checkWithSnapshot(player2, p2Snapshot, player1, p1Input);
 
     if (p1Hit) {
       player1.attackHasHit = true;
@@ -51,7 +56,11 @@ export class CollisionSystem {
     }
   }
 
-  check(attacker: Character, defender: Character, input: InputState = 0): void {
+  check(
+    attacker: Character,
+    defender: Character,
+    input: InputState = 0,
+  ): void {
     const snapshot = snapshotAttack(attacker);
     if (this.checkWithSnapshot(attacker, snapshot, defender, input)) {
       attacker.attackHasHit = true;

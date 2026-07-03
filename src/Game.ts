@@ -1,46 +1,31 @@
-import { CONFIG } from './config';
-import { Character } from './characters/Character';
-import { DebugCharacterRenderer } from './characters/DebugCharacterRenderer';
-import { CollisionSystem } from './combat/CollisionSystem';
-import { RoundSystem } from './combat/RoundSystem';
-import { HUD } from './ui/HUD';
 import { GameLoop } from './GameLoop';
 import { InputManager } from './InputManager';
 import { Renderer } from './Renderer';
+import { MenuScene } from './scenes/MenuScene';
+import { SceneManager } from './scenes/SceneManager';
 
 export class Game {
   private loop: GameLoop;
   private renderer: Renderer;
   private input: InputManager;
-  private player1: Character;
-  private player2: Character;
-  private player1Renderer: DebugCharacterRenderer;
-  private player2Renderer: DebugCharacterRenderer;
-  private collisionSystem: CollisionSystem;
-  private roundSystem: RoundSystem;
-  private hud: HUD;
+  private sceneManager: SceneManager;
 
   constructor(container: HTMLElement) {
     this.loop = new GameLoop();
     this.renderer = new Renderer(container);
     this.input = new InputManager();
-
-    this.player1 = new Character({ x: 80, y: CONFIG.GROUND_Y, facing: 'right' });
-    this.player2 = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
-
-    this.player1Renderer = new DebugCharacterRenderer(this.renderer.stage, 0xff0000);
-    this.player2Renderer = new DebugCharacterRenderer(this.renderer.stage, 0x0000ff);
-    this.collisionSystem = new CollisionSystem();
-    this.roundSystem = new RoundSystem({
-      p1StartX: 80,
-      p2StartX: 240,
-    });
-    this.hud = new HUD(this.renderer.stage);
+    this.sceneManager = new SceneManager();
   }
 
   async start(): Promise<void> {
     try {
       await this.renderer.init();
+      const menu = new MenuScene(
+        this.renderer.stage,
+        this.input,
+        this.sceneManager,
+      );
+      this.sceneManager.changeScene(menu);
       this.loop.start(
         (dt) => this.update(dt),
         (interp) => this.render(interp),
@@ -56,24 +41,17 @@ export class Game {
 
   destroy(): void {
     this.loop.stop();
+    this.sceneManager.destroy();
     this.input.destroy();
     this.renderer.clear();
     this.renderer.destroy();
   }
 
   private update(dt: number): void {
-    if (this.roundSystem.state === 'fighting') {
-      const input = this.input.poll();
-      this.player1.update(input, dt);
-      this.player2.update(input, dt);
-      this.collisionSystem.checkBoth(this.player1, this.player2, input);
-    }
-    this.roundSystem.update(this.player1, this.player2, dt);
-    this.hud.update(this.player1, this.player2, this.roundSystem);
+    this.sceneManager.update(dt);
   }
 
   private render(_interpolation: number): void {
-    this.player1Renderer.render(this.player1);
-    this.player2Renderer.render(this.player2);
+    this.sceneManager.render();
   }
 }

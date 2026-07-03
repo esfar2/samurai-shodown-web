@@ -1,0 +1,245 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { Container } from 'pixi.js';
+
+import { GameScene } from '../../src/scenes/GameScene';
+import { SceneManager } from '../../src/scenes/SceneManager';
+import { SimpleAI } from '../../src/ai/SimpleAI';
+import { InputBit } from '../../src/types/InputTypes';
+import { CONFIG } from '../../src/config';
+import type { InputManager } from '../../src/InputManager';
+import type { Scene } from '../../src/scenes/Scene';
+
+function makeInput(state = 0): InputManager {
+  return {
+    poll: vi.fn().mockReturnValue(state),
+    destroy: vi.fn(),
+  } as unknown as InputManager;
+}
+
+function makeMenuSceneFactory(): () => Scene {
+  return vi.fn(() => ({
+    update: vi.fn(),
+    render: vi.fn(),
+    destroy: vi.fn(),
+  })) as unknown as () => Scene;
+}
+
+describe('GameScene', () => {
+  let stage: Container;
+  let sceneManager: SceneManager;
+  let createMenuScene: () => Scene;
+
+  beforeEach(() => {
+    stage = new Container();
+    sceneManager = new SceneManager();
+    createMenuScene = makeMenuSceneFactory();
+  });
+
+  afterEach(() => {
+    sceneManager.destroy();
+  });
+
+  it('can be created for arcade mode', () => {
+    const scene = new GameScene(
+      stage,
+      makeInput(),
+      sceneManager,
+      'arcade',
+      createMenuScene,
+    );
+
+    expect(scene).toBeDefined();
+    expect((scene as unknown as { mode: string }).mode).toBe('arcade');
+  });
+
+  it('can be created for vs mode', () => {
+    const scene = new GameScene(
+      stage,
+      makeInput(),
+      sceneManager,
+      'vs',
+      createMenuScene,
+    );
+
+    expect(scene).toBeDefined();
+    expect((scene as unknown as { mode: string }).mode).toBe('vs');
+  });
+
+  it('can be created for practice mode', () => {
+    const scene = new GameScene(
+      stage,
+      makeInput(),
+      sceneManager,
+      'practice',
+      createMenuScene,
+    );
+
+    expect(scene).toBeDefined();
+    expect((scene as unknown as { mode: string }).mode).toBe('practice');
+  });
+
+  it('returns to the menu scene on BACK input', () => {
+    const input = makeInput();
+    const scene = new GameScene(
+      stage,
+      input,
+      sceneManager,
+      'vs',
+      createMenuScene,
+    );
+    sceneManager.changeScene(scene);
+
+    vi.mocked(input.poll).mockReturnValueOnce(0).mockReturnValueOnce(InputBit.BACK);
+
+    scene.update(CONFIG.FRAME_TIME);
+    expect(sceneManager.currentScene).toBe(scene);
+
+    scene.update(CONFIG.FRAME_TIME);
+
+    expect(createMenuScene).toHaveBeenCalled();
+    expect(sceneManager.currentScene).not.toBe(scene);
+  });
+
+  it('uses the CPU input for player 2 in arcade mode', () => {
+    const input = makeInput(0);
+    const cpuInput = InputBit.RIGHT;
+    const fakeAI = {
+      update: vi.fn().mockReturnValue(cpuInput),
+    } as unknown as SimpleAI;
+
+    const scene = new GameScene(
+      stage,
+      input,
+      sceneManager,
+      'arcade',
+      createMenuScene,
+      fakeAI,
+    );
+
+    const exposed = scene as unknown as {
+      player1: { update: () => void };
+      player2: { update: () => void };
+    };
+    const player1UpdateSpy = vi.spyOn(exposed.player1, 'update');
+    const player2UpdateSpy = vi.spyOn(exposed.player2, 'update');
+
+    scene.update(CONFIG.FRAME_TIME);
+
+    expect(player1UpdateSpy).toHaveBeenCalledWith(0, CONFIG.FRAME_TIME);
+    expect(player2UpdateSpy).toHaveBeenCalledWith(cpuInput, CONFIG.FRAME_TIME);
+  });
+
+  it('uses the player input for player 2 in vs mode', () => {
+    const input = makeInput(InputBit.LEFT);
+    const scene = new GameScene(
+      stage,
+      input,
+      sceneManager,
+      'vs',
+      createMenuScene,
+    );
+
+    const exposed = scene as unknown as {
+      player2: { update: () => void };
+    };
+    const player2UpdateSpy = vi.spyOn(exposed.player2, 'update');
+
+    scene.update(CONFIG.FRAME_TIME);
+
+    expect(player2UpdateSpy).toHaveBeenCalledWith(InputBit.LEFT, CONFIG.FRAME_TIME);
+  });
+
+  it('keeps player 2 passive in practice mode', () => {
+    const input = makeInput(InputBit.LEFT);
+    const scene = new GameScene(
+      stage,
+      input,
+      sceneManager,
+      'practice',
+      createMenuScene,
+    );
+
+    const exposed = scene as unknown as {
+      player2: { update: () => void };
+    };
+    const player2UpdateSpy = vi.spyOn(exposed.player2, 'update');
+
+    scene.update(CONFIG.FRAME_TIME);
+
+    expect(player2UpdateSpy).toHaveBeenCalledWith(0, CONFIG.FRAME_TIME);
+  });
+
+  it('does not update the round system in practice mode', () => {
+    const input = makeInput(0);
+    const scene = new GameScene(
+      stage,
+      input,
+      sceneManager,
+      'practice',
+      createMenuScene,
+    );
+
+    const roundSystem = (scene as unknown as { roundSystem: { state: string; timer: number } }).roundSystem;
+    roundSystem.state = 'ko';
+    roundSystem.timer = 100;
+
+    scene.update(CONFIG.FRAME_TIME);
+
+    expect(roundSystem.state).toBe('ko');
+    expect(roundSystem.timer).toBe(100);
+  });
+
+  it('returns to the menu after a match-winning round reset', () => {
+    const input = makeInput(0);
+    const scene = new GameScene(
+      stage,
+      input,
+      sceneManager,
+      'vs',
+      createMenuScene,
+    );
+    sceneManager.changeScene(scene);
+
+    const exposed = scene as unknown as {
+      roundSystem: {
+        p1Rounds: number;
+        state: string;
+      };
+      player2: { health: number };
+    };
+
+    exposed.roundSystem.p1Rounds = 1;
+    exposed.player2.health = 0;
+
+    scene.update(CONFIG.FRAME_TIME);
+    expect(exposed.roundSystem.state).toBe('ko');
+    expect(exposed.roundSystem.p1Rounds).toBe(2);
+
+    scene.update(CONFIG.ROUND_RESET_DELAY + 1);
+
+    expect(createMenuScene).toHaveBeenCalled();
+    expect(sceneManager.currentScene).not.toBe(scene);
+  });
+
+  it('renders both characters', () => {
+    const scene = new GameScene(
+      stage,
+      makeInput(),
+      sceneManager,
+      'vs',
+      createMenuScene,
+    );
+
+    const exposed = scene as unknown as {
+      player1Renderer: { render: () => void };
+      player2Renderer: { render: () => void };
+    };
+    const player1RenderSpy = vi.spyOn(exposed.player1Renderer, 'render');
+    const player2RenderSpy = vi.spyOn(exposed.player2Renderer, 'render');
+
+    scene.render();
+
+    expect(player1RenderSpy).toHaveBeenCalled();
+    expect(player2RenderSpy).toHaveBeenCalled();
+  });
+});
