@@ -100,6 +100,27 @@ describe('GameScene', () => {
     expect(sceneManager.currentScene).not.toBe(scene);
   });
 
+  it('transitions to the menu scene without double-destroying', () => {
+    const input = makeInput();
+    const scene = new GameScene(
+      stage,
+      input,
+      sceneManager,
+      'vs',
+      createMenuScene,
+    );
+    sceneManager.changeScene(scene);
+    const destroySpy = vi.spyOn(scene, 'destroy');
+
+    vi.mocked(input.poll).mockReturnValueOnce(0).mockReturnValueOnce(InputBit.BACK);
+
+    scene.update(CONFIG.FRAME_TIME);
+    scene.update(CONFIG.FRAME_TIME);
+
+    expect(destroySpy).toHaveBeenCalledTimes(1);
+    expect(sceneManager.currentScene).not.toBe(scene);
+  });
+
   it('uses the CPU input for player 2 in arcade mode', () => {
     const input = makeInput(0);
     const cpuInput = InputBit.RIGHT;

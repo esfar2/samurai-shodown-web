@@ -75,6 +75,7 @@ describe('InputManager', () => {
     expect(state & InputBit.UP).toBe(InputBit.UP);
     expect(state & InputBit.LIGHT_SLASH).toBe(InputBit.LIGHT_SLASH);
     expect(state & InputBit.HEAVY_SLASH).toBe(InputBit.HEAVY_SLASH);
+    expect(state & InputBit.CONFIRM).toBe(InputBit.CONFIRM);
     expect(state & InputBit.DOWN).toBe(0);
     expect(state & InputBit.LEFT).toBe(0);
     vi.unstubAllGlobals();

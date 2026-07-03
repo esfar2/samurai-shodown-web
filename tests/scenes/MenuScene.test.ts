@@ -32,6 +32,14 @@ describe('MenuScene', () => {
     if (renderer && !renderer.container.destroyed) {
       scene.destroy();
     }
+
+    const current = sceneManager.currentScene;
+    if (current && current !== scene) {
+      const gameSceneContainer = (current as unknown as { container?: { destroyed: boolean }; destroy: () => void }).container;
+      if (!gameSceneContainer || !gameSceneContainer.destroyed) {
+        current.destroy();
+      }
+    }
   });
 
   it('initializes with the first item selected', () => {

@@ -107,7 +107,7 @@ export class InputManager {
       if (y > 0.5) state |= InputBit.DOWN;
       if (x < -0.5) state |= InputBit.LEFT;
       if (x > 0.5) state |= InputBit.RIGHT;
-      if (gp.buttons[0]?.pressed) state |= InputBit.LIGHT_SLASH;
+      if (gp.buttons[0]?.pressed) state |= InputBit.LIGHT_SLASH | InputBit.CONFIRM;
       if (gp.buttons[1]?.pressed) state |= InputBit.MEDIUM_SLASH;
       if (gp.buttons[2]?.pressed) state |= InputBit.HEAVY_SLASH;
       if (gp.buttons[3]?.pressed) state |= InputBit.KICK;

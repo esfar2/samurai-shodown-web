@@ -115,7 +115,6 @@ export class GameScene implements Scene {
   }
 
   private returnToMenu(): void {
-    this.destroy();
     this.sceneManager.changeScene(this.createMenuScene());
   }
 
