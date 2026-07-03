@@ -10,12 +10,15 @@ const mockPixi = vi.hoisted(() => {
   }> = [];
   let mockCanvas: HTMLCanvasElement;
 
+  const mockDestroy = vi.fn();
+
   const mockApplication = vi.fn(() => {
     mockCanvas = document.createElement('canvas');
     return {
       init: mockInit,
       canvas: mockCanvas,
       stage: mockAppStage,
+      destroy: mockDestroy,
     };
   });
 
@@ -35,6 +38,7 @@ const mockPixi = vi.hoisted(() => {
     mockContainerInstances,
     mockApplication,
     mockContainer,
+    mockDestroy,
   };
 });
 
@@ -124,5 +128,42 @@ describe('Renderer', () => {
     renderer.clear();
 
     expect(mockPixi.mockContainerInstances[0].removeChildren).toHaveBeenCalledTimes(1);
+  });
+
+  it('init is idempotent and does not append multiple canvases or listeners', async () => {
+    const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
+    const container = createContainer(640, 448);
+    const renderer = new Renderer(container);
+
+    await renderer.init();
+    await renderer.init();
+
+    expect(mockPixi.mockApplication).toHaveBeenCalledTimes(1);
+    expect(container.querySelectorAll('canvas')).toHaveLength(1);
+    expect(addEventListenerSpy).toHaveBeenCalledTimes(1);
+
+    addEventListenerSpy.mockRestore();
+  });
+
+  it('destroy removes the canvas, unregisters the resize listener, and destroys the app', async () => {
+    const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener');
+    const container = createContainer(640, 448);
+    const renderer = new Renderer(container);
+    await renderer.init();
+
+    renderer.destroy();
+
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(removeEventListenerSpy).toHaveBeenCalledWith('resize', expect.any(Function));
+    expect(mockPixi.mockDestroy).toHaveBeenCalledTimes(1);
+
+    removeEventListenerSpy.mockRestore();
+  });
+
+  it('destroy is safe to call before init', () => {
+    const container = createContainer(640, 448);
+    const renderer = new Renderer(container);
+
+    expect(() => renderer.destroy()).not.toThrow();
   });
 });

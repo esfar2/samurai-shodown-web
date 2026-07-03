@@ -1,5 +1,6 @@
 export const CONFIG = {
   FPS: 60,
+  FRAME_TIME: 1000 / 60,
   INTERNAL_WIDTH: 320,
   INTERNAL_HEIGHT: 224,
   GRAVITY: 0.5,

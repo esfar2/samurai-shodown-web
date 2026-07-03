@@ -5,6 +5,8 @@ import { CONFIG } from './config';
 export class Renderer {
   public app: Application;
   public stage: Container;
+  private initialized = false;
+  private resizeHandler?: () => void;
 
   constructor(private readonly container: HTMLElement) {
     this.app = new Application();
@@ -12,6 +14,10 @@ export class Renderer {
   }
 
   async init(): Promise<void> {
+    if (this.initialized) {
+      return;
+    }
+
     await this.app.init({
       width: CONFIG.INTERNAL_WIDTH,
       height: CONFIG.INTERNAL_HEIGHT,
@@ -25,7 +31,28 @@ export class Renderer {
     this.app.stage.addChild(this.stage);
 
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    this.resizeHandler = () => this.resize();
+    window.addEventListener('resize', this.resizeHandler);
+
+    this.initialized = true;
+  }
+
+  destroy(): void {
+    if (!this.initialized) {
+      return;
+    }
+
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = undefined;
+    }
+
+    if (this.app.canvas.parentNode === this.container) {
+      this.container.removeChild(this.app.canvas);
+    }
+
+    this.app.destroy();
+    this.initialized = false;
   }
 
   private resize(): void {

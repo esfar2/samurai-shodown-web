@@ -1,9 +1,11 @@
+import { CONFIG } from './config';
+
 export class GameLoop {
   private rafId: number | null = null;
   private lastTime: number | null = null;
   private accumulator = 0;
-  private readonly fps = 60;
-  private readonly frameTime = 1000 / 60;
+  private readonly fps = CONFIG.FPS;
+  private readonly frameTime = CONFIG.FRAME_TIME;
   private readonly maxDelta = this.frameTime * 3;
 
   start(update: (dt: number) => void, render: (interpolation: number) => void): void {

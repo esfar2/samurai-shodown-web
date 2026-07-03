@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GameLoop } from '../../src/GameLoop';
+import { CONFIG } from '../../src/config';
 
 describe('GameLoop', () => {
   let rafCallbacks: Map<number, FrameRequestCallback>;
@@ -49,8 +50,8 @@ describe('GameLoop', () => {
   it('returns fixed fps and frame time', () => {
     const loop = new GameLoop();
 
-    expect(loop.getFps()).toBe(60);
-    expect(loop.getFrameTime()).toBe(1000 / 60);
+    expect(loop.getFps()).toBe(CONFIG.FPS);
+    expect(loop.getFrameTime()).toBe(CONFIG.FRAME_TIME);
   });
 
   it('calls update with fixed timestep', () => {
