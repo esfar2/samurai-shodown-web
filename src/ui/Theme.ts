@@ -12,6 +12,7 @@ export const THEME = {
   timer: 0xf5f5f5,
   ko: 0x8b0000,
   glow: 0xff4500, // orange-red glow
+  pow: 0xffcc00, // rage gauge yellow
 } as const;
 
 export const FONTS = {

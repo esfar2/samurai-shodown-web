@@ -57,6 +57,38 @@ export class HitEffects {
     });
   }
 
+  justDefense(defender: Character, attackerFacing: 'left' | 'right'): void {
+    const point = this.impactPoint(defender.hurtbox, attackerFacing);
+
+    this.particles.emitBurst(point.x, point.y, 14, {
+      speedMin: 2,
+      speedMax: 5,
+      lifeMin: 8,
+      lifeMax: 18,
+      colors: [0xffd700, 0xfffacd, 0xffffff],
+      sizeMin: 1.2,
+      sizeMax: 3,
+      angleMin: -Math.PI * 0.5,
+      angleMax: Math.PI * 0.5,
+    });
+  }
+
+  guardBreak(defender: Character, attackerFacing: 'left' | 'right'): void {
+    const point = this.impactPoint(defender.hurtbox, attackerFacing);
+
+    this.particles.emitBurst(point.x, point.y, 18, {
+      speedMin: 2.5,
+      speedMax: 6,
+      lifeMin: 10,
+      lifeMax: 24,
+      colors: [0xff4500, 0xff0000, 0xffffff, 0xffd700],
+      sizeMin: 1.5,
+      sizeMax: 4,
+      angleMin: -Math.PI * 0.5,
+      angleMax: Math.PI * 0.5,
+    });
+  }
+
   land(character: Character): void {
     const x = character.position.x;
     const y = character.position.y;

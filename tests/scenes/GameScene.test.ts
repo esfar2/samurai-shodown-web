@@ -4,7 +4,7 @@ import { Container } from 'pixi.js';
 import { GameScene } from '../../src/scenes/GameScene';
 import { SceneManager } from '../../src/scenes/SceneManager';
 import { SimpleAI } from '../../src/ai/SimpleAI';
-import { InputBit } from '../../src/types/InputTypes';
+import { InputBit, type InputState } from '../../src/types/InputTypes';
 import { CONFIG } from '../../src/config';
 import { HAOHMARU } from '../../src/characters/definitions/Haohmaru';
 import { NAKORURU } from '../../src/characters/definitions/Nakoruru';
@@ -183,7 +183,7 @@ describe('GameScene', () => {
     expect(player2UpdateSpy).toHaveBeenCalledWith(cpuInput, CONFIG.FRAME_TIME);
   });
 
-  it('uses the player input for player 2 in vs mode', () => {
+  it('uses a separate input manager for player 2 in vs mode', () => {
     const input = makeInput(InputBit.LEFT);
     const scene = new GameScene(
       stage,
@@ -194,15 +194,20 @@ describe('GameScene', () => {
       HAOHMARU,
       NAKORURU,
     );
+    sceneManager.changeScene(scene);
 
     const exposed = scene as unknown as {
       player2: { update: () => void };
+      p2InputManager: { poll: () => InputState };
     };
     const player2UpdateSpy = vi.spyOn(exposed.player2, 'update');
+    const p2PollSpy = vi.spyOn(exposed.p2InputManager, 'poll');
 
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Numpad6' }));
     scene.update(CONFIG.FRAME_TIME);
 
-    expect(player2UpdateSpy).toHaveBeenCalledWith(InputBit.LEFT, CONFIG.FRAME_TIME);
+    expect(p2PollSpy).toHaveBeenCalled();
+    expect(player2UpdateSpy).toHaveBeenCalledWith(InputBit.RIGHT, CONFIG.FRAME_TIME);
   });
 
   it('keeps player 2 passive in practice mode', () => {

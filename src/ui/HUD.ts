@@ -11,6 +11,8 @@ export class HUD {
   readonly healthBarHeight = 10;
   readonly p1HealthFill: Graphics;
   readonly p2HealthFill: Graphics;
+  readonly p1PowFill: Graphics;
+  readonly p2PowFill: Graphics;
   readonly timerText: Text;
   readonly winOverlay: Text;
   readonly p1RoundTicks: Graphics;
@@ -78,6 +80,13 @@ export class HUD {
 
     this.p2HealthFill = new Graphics();
     this.container.addChild(this.p2HealthFill);
+
+    // POW gauges
+    this.p1PowFill = new Graphics();
+    this.container.addChild(this.p1PowFill);
+
+    this.p2PowFill = new Graphics();
+    this.container.addChild(this.p2PowFill);
 
     // Segmented ticks overlaid on bars
     this.p1Segments = new Graphics();
@@ -207,6 +216,8 @@ export class HUD {
     this.p2HealthFill.rect(p2X + this.maxHealthBarWidth - p2FillWidth, top, p2FillWidth, this.healthBarHeight);
     this.p2HealthFill.fill(healthColorP2);
 
+    this.drawPowGauges(player1, player2, top + this.healthBarHeight + 2);
+
     this.drawSegments();
     this.drawRoundTicks(roundSystem);
 
@@ -325,6 +336,25 @@ export class HUD {
       this.p2Segments.lineTo(x, top + this.healthBarHeight - 1);
     }
     this.p2Segments.stroke({ width: 1, color: THEME.background, alpha: 0.5 });
+  }
+
+  private drawPowGauges(player1: Character, player2: Character, top: number): void {
+    const padding = 10;
+    const powHeight = 4;
+    const p1Percent = player1.maxRageGauge > 0 ? player1.rageGauge / player1.maxRageGauge : 0;
+    const p2Percent = player2.maxRageGauge > 0 ? player2.rageGauge / player2.maxRageGauge : 0;
+    const p1Full = player1.inRageMode || player1.inRageExplosion;
+    const p2Full = player2.inRageMode || player2.inRageExplosion;
+
+    this.p1PowFill.clear();
+    this.p1PowFill.rect(padding, top, this.maxHealthBarWidth * p1Percent, powHeight);
+    this.p1PowFill.fill(p1Full ? THEME.glow : THEME.pow);
+
+    const p2X = CONFIG.INTERNAL_WIDTH - padding - this.maxHealthBarWidth;
+    const p2FillWidth = this.maxHealthBarWidth * p2Percent;
+    this.p2PowFill.clear();
+    this.p2PowFill.rect(p2X + this.maxHealthBarWidth - p2FillWidth, top, p2FillWidth, powHeight);
+    this.p2PowFill.fill(p2Full ? THEME.glow : THEME.pow);
   }
 
   private drawRoundTicks(roundSystem: RoundSystem): void {

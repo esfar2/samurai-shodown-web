@@ -1,6 +1,5 @@
 import { CONFIG } from '../config';
 import { Character } from '../characters/Character';
-import { CharacterState } from '../types/CharacterTypes';
 
 export type RoundState = 'fighting' | 'ko' | 'timeover';
 
@@ -88,17 +87,6 @@ export class RoundSystem {
   }
 
   private resetCharacter(character: Character, startX: number): void {
-    character.health = character.maxHealth;
-    character.position.x = startX;
-    character.position.y = CONFIG.GROUND_Y;
-    character.velocity.x = 0;
-    character.velocity.y = 0;
-    character.currentAttack = null;
-    character.activeHitboxes = [];
-    character.attackTimer = 0;
-    character.attackHasHit = false;
-    character.hitstunTimer = 0;
-    character.blockstunTimer = 0;
-    character.stateMachine.changeState(CharacterState.IDLE, character.context, 0);
+    character.resetForRound(startX);
   }
 }

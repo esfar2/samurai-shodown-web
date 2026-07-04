@@ -189,7 +189,7 @@ export class CharacterSelectScene implements Scene {
 
   private confirm(): void {
     const p1Definition = this.characters[this.selectedIndex];
-    const p2Definition = this.characters[(this.selectedIndex + 1) % this.characters.length];
+    const p2Definition = NAKORURU;
 
     const parent = this.container.parent;
     if (parent === null) {

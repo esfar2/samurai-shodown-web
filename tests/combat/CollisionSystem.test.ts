@@ -173,4 +173,38 @@ describe('CollisionSystem', () => {
       expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }),
     );
   });
+
+  it('bypasses block when the attack is unblockable', () => {
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    const unblockable = { ...LIGHT_SLASH, unblockable: true };
+    attacker.startAttack(unblockable);
+    advanceToActive(attacker);
+
+    defender.stateMachine.changeState(CharacterState.WALK_BACKWARD, defender.context, 0);
+    collisionSystem.check(attacker, defender, InputBit.RIGHT);
+
+    expect(defender.health).toBe(CONFIG.DEFAULT_HEALTH - unblockable.damage);
+    expect(defender.stateMachine.currentState).toBe(CharacterState.HIT_STUN);
+  });
+
+  it('applies guard break stun when a guard-breaking attack is blocked', () => {
+    const onGuardBreak = vi.fn();
+    const system = new CollisionSystem({ onGuardBreak });
+    const attacker = new Character({ x: 200, y: CONFIG.GROUND_Y, facing: 'right' });
+    const defender = new Character({ x: 240, y: CONFIG.GROUND_Y, facing: 'left' });
+
+    const guardBreaker = { ...LIGHT_SLASH, guardBreak: true, blockstun: 50 };
+    attacker.startAttack(guardBreaker);
+    advanceToActive(attacker);
+
+    defender.stateMachine.changeState(CharacterState.WALK_BACKWARD, defender.context, 0);
+    const previousHealth = defender.health;
+    system.check(attacker, defender, InputBit.RIGHT);
+
+    expect(defender.health).toBe(previousHealth);
+    expect(defender.stateMachine.currentState).toBe(CharacterState.GUARD_BREAK_STUN);
+    expect(onGuardBreak).toHaveBeenCalledOnce();
+  });
 });

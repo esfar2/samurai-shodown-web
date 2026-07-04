@@ -154,6 +154,48 @@ export const JUMP_KICK: AttackDefinition = createAttack({
   activeUntilLanding: true,
 });
 
+const UNARMED_LIGHT: AttackDefinition = createAttack({
+  name: 'Unarmed Light',
+  startup: 4,
+  active: 2,
+  recovery: 8,
+  damage: 4,
+  hitbox: { x: 10, y: -44, width: 18, height: 14 },
+  hitstun: 10,
+});
+
+const UNARMED_MEDIUM: AttackDefinition = createAttack({
+  name: 'Unarmed Medium',
+  startup: 7,
+  active: 2,
+  recovery: 12,
+  damage: 7,
+  hitbox: { x: 12, y: -48, width: 20, height: 16 },
+  hitstun: 12,
+});
+
+const UNARMED_HEAVY: AttackDefinition = createAttack({
+  name: 'Unarmed Heavy',
+  startup: 12,
+  active: 3,
+  recovery: 18,
+  damage: 10,
+  hitbox: { x: 12, y: -50, width: 22, height: 18 },
+  hitstun: 16,
+  knockdown: true,
+});
+
+const UNARMED_KICK: AttackDefinition = createAttack({
+  name: 'Unarmed Kick',
+  startup: 5,
+  active: 2,
+  recovery: 10,
+  damage: 5,
+  hitbox: { x: 10, y: -22, width: 18, height: 12 },
+  hitstun: 8,
+  blockableLow: true,
+});
+
 export const PHASE_1_ATTACKS: AttackDefinition[] = [
   LIGHT_SLASH,
   MEDIUM_SLASH,
@@ -188,6 +230,21 @@ export const DEFAULT_MOVES: Record<string, AttackDefinition> = {
   jumpMediumSlash: JUMP_MEDIUM_SLASH,
   jumpHeavySlash: JUMP_HEAVY_SLASH,
   jumpKick: JUMP_KICK,
+};
+
+export const DEFAULT_UNARMED_MOVES: Record<string, AttackDefinition> = {
+  lightSlash: UNARMED_LIGHT,
+  mediumSlash: UNARMED_MEDIUM,
+  heavySlash: UNARMED_HEAVY,
+  kick: UNARMED_KICK,
+  crouchLightSlash: UNARMED_LIGHT,
+  crouchMediumSlash: UNARMED_MEDIUM,
+  crouchHeavySlash: UNARMED_HEAVY,
+  crouchKick: UNARMED_KICK,
+  jumpLightSlash: UNARMED_LIGHT,
+  jumpMediumSlash: UNARMED_MEDIUM,
+  jumpHeavySlash: UNARMED_HEAVY,
+  jumpKick: UNARMED_KICK,
 };
 
 function isStandingState(state: CharacterState): boolean {

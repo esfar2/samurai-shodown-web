@@ -1,5 +1,8 @@
 import type { AttackDefinition } from '../../combat/CombatTypes';
 import type { CharacterDefinition } from '../CharacterDefinition';
+import { CharacterState } from '../../types/CharacterTypes';
+import { InputBit } from '../../types/InputTypes';
+import { QCF, DP } from '../../input/CommandInterpreter';
 
 type AttackInput = Omit<AttackDefinition, 'blockableHigh' | 'blockableLow'> &
   Partial<
@@ -153,6 +156,73 @@ const jumpKick = createAttack({
   activeUntilLanding: true,
 });
 
+const cycloneSlashLight = createAttack({
+  name: 'Cyclone Slash (Light)',
+  startup: 12,
+  active: 6,
+  recovery: 20,
+  damage: 12,
+  hitbox: { x: 18, y: -70, width: 34, height: 40 },
+  hitstun: 18,
+  state: CharacterState.ATTACK_SPECIAL,
+});
+
+const cycloneSlashHeavy = createAttack({
+  name: 'Cyclone Slash (Heavy)',
+  startup: 18,
+  active: 8,
+  recovery: 32,
+  damage: 22,
+  hitbox: { x: 18, y: -75, width: 42, height: 50 },
+  hitstun: 24,
+  knockdown: true,
+  state: CharacterState.ATTACK_SPECIAL,
+});
+
+const crescentMoonSlash = createAttack({
+  name: 'Crescent Moon Slash',
+  startup: 16,
+  active: 8,
+  recovery: 28,
+  damage: 24,
+  hitbox: { x: 24, y: -60, width: 40, height: 36 },
+  hitstun: 24,
+  knockdown: true,
+  state: CharacterState.ATTACK_SPECIAL,
+});
+
+const weaponFlippingTechnique = createAttack({
+  name: 'Weapon Flipping Technique',
+  startup: 8,
+  active: 8,
+  recovery: 60,
+  damage: 40,
+  hitbox: { x: 20, y: -70, width: 60, height: 60 },
+  hitstun: 30,
+  knockdown: true,
+  blockableHigh: true,
+  blockableLow: true,
+  disarm: true,
+  requiresRage: true,
+  rageCost: 'all',
+  state: CharacterState.ATTACK_SPECIAL,
+});
+
+const lightningBlade = createAttack({
+  name: 'Lightning Blade',
+  startup: 4,
+  active: 6,
+  recovery: 40,
+  damage: 0,
+  hitbox: { x: 20, y: -60, width: 120, height: 40 },
+  hitstun: 40,
+  knockdown: true,
+  unblockable: true,
+  requiresRageExplosion: true,
+  damageScaleFromExplosionGauge: 0.6,
+  state: CharacterState.ISSEN,
+});
+
 export const HAOHMARU: CharacterDefinition = {
   id: 'haohmaru',
   name: 'Haohmaru',
@@ -177,4 +247,11 @@ export const HAOHMARU: CharacterDefinition = {
     jumpHeavySlash,
     jumpKick,
   },
+  specialMoves: [
+    { name: 'Cyclone Slash Light', command: { motion: QCF, button: InputBit.LIGHT_SLASH }, attack: cycloneSlashLight },
+    { name: 'Cyclone Slash Heavy', command: { motion: QCF, button: InputBit.HEAVY_SLASH }, attack: cycloneSlashHeavy },
+    { name: 'Crescent Moon Slash', command: { motion: DP, button: InputBit.HEAVY_SLASH }, attack: crescentMoonSlash },
+    { name: 'Weapon Flipping Technique', command: { motion: QCF, button: InputBit.MEDIUM_SLASH | InputBit.HEAVY_SLASH }, attack: weaponFlippingTechnique },
+    { name: 'Lightning Blade', command: { motion: [], button: InputBit.LIGHT_SLASH | InputBit.MEDIUM_SLASH }, attack: lightningBlade },
+  ],
 };

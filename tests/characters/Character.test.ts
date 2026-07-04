@@ -585,6 +585,53 @@ describe('Character', () => {
     expect(character.velocity.y).toBe(HAOHMARU.jumpVelocity);
   });
 
+  it('starts a special move when a command motion and button are input', () => {
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
+
+    character.update(InputBit.DOWN, frameTime);
+    character.update(InputBit.DOWN | InputBit.RIGHT, frameTime);
+    character.update(InputBit.RIGHT, frameTime);
+    character.update(InputBit.RIGHT | InputBit.HEAVY_SLASH, frameTime);
+
+    expect(character.currentAttack?.name).toBe('Cyclone Slash (Heavy)');
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_SPECIAL);
+  });
+
+  it('does not start a special move when the button is held from before the motion', () => {
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
+
+    character.update(InputBit.HEAVY_SLASH, frameTime);
+    character.update(InputBit.DOWN | InputBit.HEAVY_SLASH, frameTime);
+    character.update(InputBit.DOWN | InputBit.RIGHT | InputBit.HEAVY_SLASH, frameTime);
+    character.update(InputBit.RIGHT | InputBit.HEAVY_SLASH, frameTime);
+
+    expect(character.currentAttack?.name).not.toBe('Cyclone Slash (Heavy)');
+  });
+
+  it('falls back to a normal attack when no special move command matches', () => {
+    const character = new Character({
+      x: 80,
+      y: CONFIG.GROUND_Y,
+      facing: 'right',
+      definition: HAOHMARU,
+    });
+
+    character.update(InputBit.HEAVY_SLASH, frameTime);
+
+    expect(character.currentAttack?.name).toBe('Haohmaru Heavy Slash');
+    expect(character.stateMachine.currentState).toBe(CharacterState.ATTACK_HEAVY);
+  });
+
   it('two-character setup in Game.ts can be created without errors', () => {
     const container = document.createElement('div');
 

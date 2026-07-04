@@ -11,6 +11,21 @@ const DEFAULT_KEYBOARD_BINDINGS: Record<GameButton, string> = {
   [GameButton.KICK]: 'KeyF',
   [GameButton.CONFIRM]: 'Enter',
   [GameButton.BACK]: 'Escape',
+  [GameButton.DEBUG]: 'Backquote',
+};
+
+export const PLAYER2_KEYBOARD_BINDINGS: Record<GameButton, string> = {
+  [GameButton.UP]: 'Numpad8',
+  [GameButton.DOWN]: 'Numpad2',
+  [GameButton.LEFT]: 'Numpad4',
+  [GameButton.RIGHT]: 'Numpad6',
+  [GameButton.LIGHT_SLASH]: 'Numpad7',
+  [GameButton.MEDIUM_SLASH]: 'Numpad9',
+  [GameButton.HEAVY_SLASH]: 'Numpad1',
+  [GameButton.KICK]: 'Numpad3',
+  [GameButton.CONFIRM]: 'NumpadEnter',
+  [GameButton.BACK]: 'NumpadDecimal',
+  [GameButton.DEBUG]: 'Backquote',
 };
 
 export class InputManager {
@@ -34,6 +49,7 @@ export class InputManager {
 
   constructor(
     private bindings: Record<GameButton, string> = DEFAULT_KEYBOARD_BINDINGS,
+    private readonly gamepadIndex?: number,
   ) {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
@@ -68,6 +84,7 @@ export class InputManager {
       kick: this.isPressed(GameButton.KICK) || !!(gp & InputBit.KICK),
       confirm: this.isPressed(GameButton.CONFIRM) || !!(gp & InputBit.CONFIRM),
       back: this.isPressed(GameButton.BACK) || !!(gp & InputBit.BACK),
+      debug: this.isPressed(GameButton.DEBUG) || !!(gp & InputBit.DEBUG),
     };
     const cleaned = this.applySOCD(raw);
     let state = 0;
@@ -81,6 +98,7 @@ export class InputManager {
     if (cleaned.kick) state |= InputBit.KICK;
     if (cleaned.confirm) state |= InputBit.CONFIRM;
     if (cleaned.back) state |= InputBit.BACK;
+    if (cleaned.debug) state |= InputBit.DEBUG;
     return state;
   }
 
@@ -99,19 +117,34 @@ export class InputManager {
       return state;
     }
     const gamepads = navigator.getGamepads();
+
+    if (this.gamepadIndex !== undefined) {
+      const gp = gamepads[this.gamepadIndex];
+      if (gp) {
+        state = this.readGamepad(gp);
+      }
+      return state;
+    }
+
     for (const gp of gamepads) {
       if (!gp) continue;
-      const x = gp.axes[0] ?? 0;
-      const y = gp.axes[1] ?? 0;
-      if (y < -0.5) state |= InputBit.UP;
-      if (y > 0.5) state |= InputBit.DOWN;
-      if (x < -0.5) state |= InputBit.LEFT;
-      if (x > 0.5) state |= InputBit.RIGHT;
-      if (gp.buttons[0]?.pressed) state |= InputBit.LIGHT_SLASH | InputBit.CONFIRM;
-      if (gp.buttons[1]?.pressed) state |= InputBit.MEDIUM_SLASH;
-      if (gp.buttons[2]?.pressed) state |= InputBit.HEAVY_SLASH;
-      if (gp.buttons[3]?.pressed) state |= InputBit.KICK;
+      state |= this.readGamepad(gp);
     }
+    return state;
+  }
+
+  private readGamepad(gp: Gamepad): InputState {
+    let state = 0;
+    const x = gp.axes[0] ?? 0;
+    const y = gp.axes[1] ?? 0;
+    if (y < -0.5) state |= InputBit.UP;
+    if (y > 0.5) state |= InputBit.DOWN;
+    if (x < -0.5) state |= InputBit.LEFT;
+    if (x > 0.5) state |= InputBit.RIGHT;
+    if (gp.buttons[0]?.pressed) state |= InputBit.LIGHT_SLASH | InputBit.CONFIRM;
+    if (gp.buttons[1]?.pressed) state |= InputBit.MEDIUM_SLASH;
+    if (gp.buttons[2]?.pressed) state |= InputBit.HEAVY_SLASH;
+    if (gp.buttons[3]?.pressed) state |= InputBit.KICK;
     return state;
   }
 

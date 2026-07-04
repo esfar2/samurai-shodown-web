@@ -38,6 +38,8 @@ function snapshotAttack(character: Character): AttackSnapshot {
 export interface CollisionCallbacks {
   onHit?: (attacker: Character, defender: Character, point: { x: number; y: number }) => void;
   onBlock?: (defender: Character, point: { x: number; y: number }) => void;
+  onJustDefense?: (defender: Character, attacker: Character, point: { x: number; y: number }) => void;
+  onGuardBreak?: (defender: Character, point: { x: number; y: number }) => void;
 }
 
 export class CollisionSystem {
@@ -103,10 +105,18 @@ export class CollisionSystem {
 
       const impactPoint = this.impactPoint(hitbox, defender.hurtbox);
 
-      if (defender.isBlockingHigh(input) && attack.blockableHigh) {
-        this.applyBlock(defender, attack, defenderDirection, impactPoint);
-      } else if (defender.isBlockingLow(input) && attack.blockableLow) {
-        this.applyBlock(defender, attack, defenderDirection, impactPoint);
+      if (!attack.unblockable && defender.isBlockingHigh(input) && attack.blockableHigh) {
+        if (defender.isJustDefenseActive() && !attack.guardBreak) {
+          this.applyJustDefense(attacker, defender, attack, attackerDirection, impactPoint);
+        } else {
+          this.applyBlock(defender, attack, defenderDirection, impactPoint);
+        }
+      } else if (!attack.unblockable && defender.isBlockingLow(input) && attack.blockableLow) {
+        if (defender.isJustDefenseActive() && !attack.guardBreak) {
+          this.applyJustDefense(attacker, defender, attack, attackerDirection, impactPoint);
+        } else {
+          this.applyBlock(defender, attack, defenderDirection, impactPoint);
+        }
       } else {
         this.applyHit(attacker, defender, attack, defenderDirection, attackerDirection, impactPoint);
       }
@@ -117,12 +127,31 @@ export class CollisionSystem {
     return false;
   }
 
+  private applyJustDefense(
+    attacker: Character,
+    defender: Character,
+    attack: AttackDefinition,
+    attackerDirection: 1 | -1,
+    point: { x: number; y: number },
+  ): void {
+    defender.addRage(Math.floor(attack.damage * 0.5));
+    attacker.applyPushback(CONFIG.HIT_PUSHBACK, attackerDirection);
+    this.callbacks.onJustDefense?.(defender, attacker, point);
+  }
+
   private applyBlock(
     defender: Character,
     attack: AttackDefinition,
     defenderDirection: 1 | -1,
     point: { x: number; y: number },
   ): void {
+    if (attack.guardBreak) {
+      defender.enterGuardBreakStun(attack.blockstun ?? 60);
+      defender.applyPushback(CONFIG.BLOCK_PUSHBACK * 2, defenderDirection);
+      this.callbacks.onGuardBreak?.(defender, point);
+      return;
+    }
+
     const ratio = attack.chipDamageRatio ?? CONFIG.CHIP_DAMAGE_RATIO;
     const chipDamage = Math.max(1, Math.floor(attack.damage * ratio));
     defender.takeDamage(chipDamage);
@@ -139,7 +168,26 @@ export class CollisionSystem {
     attackerDirection: 1 | -1,
     point: { x: number; y: number },
   ): void {
-    defender.takeDamage(attack.damage);
+    let damage = attack.damage;
+    if (attacker.inRageExplosion) {
+      damage = Math.floor(damage * 1.15);
+    }
+
+    if (attack.damageScaleFromExplosionGauge !== undefined) {
+      damage = Math.floor(
+        (attacker.explosionGauge / attacker.maxRageGauge) *
+          attacker.maxHealth *
+          attack.damageScaleFromExplosionGauge,
+      );
+      attacker.explosionGauge = 0;
+      attacker.inRageExplosion = false;
+    }
+
+    defender.takeDamage(damage);
+
+    if (attack.disarm) {
+      defender.disarm();
+    }
 
     if (attack.knockdown) {
       defender.enterKnockdown();

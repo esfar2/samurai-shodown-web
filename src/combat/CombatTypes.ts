@@ -1,3 +1,5 @@
+import type { CharacterState } from '../types/CharacterTypes';
+
 export interface Box {
   x: number;
   y: number;
@@ -24,4 +26,13 @@ export interface AttackDefinition {
   chipDamageRatio?: number;
   knockdown?: boolean;
   blockstun?: number;
+  state?: CharacterState;
+  unblockable?: boolean;
+  guardBreak?: boolean;
+  disarm?: boolean;
+  requiresRage?: boolean;
+  requiresRageExplosion?: boolean;
+  rageCost?: 'all';
+  damageScaleFromExplosionGauge?: number;
+  allowUnarmed?: boolean;
 }

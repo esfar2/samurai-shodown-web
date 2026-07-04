@@ -1,5 +1,8 @@
 import type { AttackDefinition } from '../../combat/CombatTypes';
 import type { CharacterDefinition } from '../CharacterDefinition';
+import { CharacterState } from '../../types/CharacterTypes';
+import { InputBit } from '../../types/InputTypes';
+import { QCF, QCB } from '../../input/CommandInterpreter';
 
 type AttackInput = Omit<AttackDefinition, 'blockableHigh' | 'blockableLow'> &
   Partial<
@@ -153,6 +156,64 @@ const jumpKick = createAttack({
   activeUntilLanding: true,
 });
 
+const annuMutsube = createAttack({
+  name: 'Annu Mutsube',
+  startup: 10,
+  active: 8,
+  recovery: 24,
+  damage: 20,
+  hitbox: { x: 10, y: -30, width: 50, height: 20 },
+  hitstun: 20,
+  blockableHigh: false,
+  blockableLow: true,
+  knockdown: true,
+  state: CharacterState.ATTACK_SPECIAL,
+});
+
+const reraMutsube = createAttack({
+  name: 'Rera Mutsube',
+  startup: 12,
+  active: 8,
+  recovery: 28,
+  damage: 22,
+  hitbox: { x: 16, y: -65, width: 34, height: 40 },
+  hitstun: 22,
+  knockdown: true,
+  state: CharacterState.ATTACK_SPECIAL,
+});
+
+const weaponFlippingTechnique = createAttack({
+  name: 'Weapon Flipping Technique',
+  startup: 8,
+  active: 8,
+  recovery: 60,
+  damage: 38,
+  hitbox: { x: 18, y: -60, width: 56, height: 56 },
+  hitstun: 30,
+  knockdown: true,
+  blockableHigh: true,
+  blockableLow: true,
+  disarm: true,
+  requiresRage: true,
+  rageCost: 'all',
+  state: CharacterState.ATTACK_SPECIAL,
+});
+
+const lightningBlade = createAttack({
+  name: 'Lightning Blade',
+  startup: 4,
+  active: 6,
+  recovery: 40,
+  damage: 0,
+  hitbox: { x: 18, y: -50, width: 120, height: 40 },
+  hitstun: 40,
+  knockdown: true,
+  unblockable: true,
+  requiresRageExplosion: true,
+  damageScaleFromExplosionGauge: 0.6,
+  state: CharacterState.ISSEN,
+});
+
 export const NAKORURU: CharacterDefinition = {
   id: 'nakoruru',
   name: 'Nakoruru',
@@ -177,4 +238,10 @@ export const NAKORURU: CharacterDefinition = {
     jumpHeavySlash,
     jumpKick,
   },
+  specialMoves: [
+    { name: 'Annu Mutsube', command: { motion: QCB, button: InputBit.HEAVY_SLASH }, attack: annuMutsube },
+    { name: 'Rera Mutsube', command: { motion: QCF, button: InputBit.HEAVY_SLASH }, attack: reraMutsube },
+    { name: 'Weapon Flipping Technique', command: { motion: QCF, button: InputBit.MEDIUM_SLASH | InputBit.HEAVY_SLASH }, attack: weaponFlippingTechnique },
+    { name: 'Lightning Blade', command: { motion: [], button: InputBit.LIGHT_SLASH | InputBit.MEDIUM_SLASH }, attack: lightningBlade },
+  ],
 };

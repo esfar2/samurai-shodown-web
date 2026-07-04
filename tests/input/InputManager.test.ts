@@ -105,6 +105,34 @@ describe('InputManager', () => {
     window.dispatchEvent(event);
     expect(preventDefaultSpy).not.toHaveBeenCalled();
   });
+
+  it('maps the debug key to the DEBUG bit', () => {
+    manager = new InputManager();
+    manager.handleKeyDown('Backquote');
+    const state = manager.poll();
+    expect(state & InputBit.DEBUG).toBe(InputBit.DEBUG);
+  });
+
+  it('only reads the assigned gamepad index when provided', () => {
+    manager = new InputManager(undefined, 1);
+    const p1Gamepad = {
+      axes: [0.8, 0, 0, 0],
+      buttons: [{ pressed: true }, { pressed: false }, { pressed: false }, { pressed: false }],
+    } as unknown as Gamepad;
+    const p2Gamepad = {
+      axes: [0, -0.8, 0, 0],
+      buttons: [{ pressed: false }, { pressed: false }, { pressed: true }, { pressed: false }],
+    } as unknown as Gamepad;
+    vi.stubGlobal('navigator', {
+      getGamepads: () => [p1Gamepad, p2Gamepad],
+    });
+    const state = manager.poll();
+    expect(state & InputBit.UP).toBe(InputBit.UP);
+    expect(state & InputBit.HEAVY_SLASH).toBe(InputBit.HEAVY_SLASH);
+    expect(state & InputBit.RIGHT).toBe(0);
+    expect(state & InputBit.LIGHT_SLASH).toBe(0);
+    vi.unstubAllGlobals();
+  });
 });
 
 describe('isInputPressed', () => {

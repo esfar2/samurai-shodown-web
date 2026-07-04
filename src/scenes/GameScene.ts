@@ -1,17 +1,19 @@
 import { Container } from 'pixi.js';
 
 import { CONFIG } from '../config';
-import type { InputManager } from '../InputManager';
+import { InputManager, PLAYER2_KEYBOARD_BINDINGS } from '../InputManager';
 import { Character } from '../characters/Character';
 import { DebugCharacterRenderer } from '../characters/DebugCharacterRenderer';
 import { CollisionSystem } from '../combat/CollisionSystem';
 import { RoundSystem } from '../combat/RoundSystem';
+import { WeaponClashSystem } from '../combat/WeaponClashSystem';
 import { SimpleAI } from '../ai/SimpleAI';
 import { HUD } from '../ui/HUD';
 import { HitEffects } from '../vfx/HitEffects';
 import { ScreenShake } from '../vfx/ScreenShake';
 import { StageBackground } from '../stages/StageBackground';
 import { InputBit, InputState, isInputPressed } from '../types/InputTypes';
+import { AudioEngine } from '../audio/AudioEngine';
 import type { SceneManager } from './SceneManager';
 import type { Scene } from './Scene';
 import type { CharacterDefinition } from '../characters/CharacterDefinition';
@@ -28,6 +30,7 @@ export class GameScene implements Scene {
   private readonly player2Renderer: DebugCharacterRenderer;
   private readonly collisionSystem: CollisionSystem;
   private readonly roundSystem: RoundSystem;
+  private readonly weaponClashSystem: WeaponClashSystem;
   private readonly hud: HUD;
   private readonly ai: SimpleAI;
   private readonly mode: GameMode;
@@ -40,6 +43,10 @@ export class GameScene implements Scene {
   private walkDustTimerP1 = 0;
   private walkDustTimerP2 = 0;
   private koFreezeTimer = 0;
+  private audio: AudioEngine;
+  private p2InputManager: InputManager | undefined;
+  private wasAttackingP1 = false;
+  private wasAttackingP2 = false;
 
   constructor(
     stage: Container,
@@ -83,24 +90,46 @@ export class GameScene implements Scene {
     this.screenShake = new ScreenShake();
     this.screenShake.bind(this.world);
 
-    this.collisionSystem = new CollisionSystem({
-      onHit: (attacker, defender) => {
-        this.hitEffects.hit(attacker, defender);
-        if (attacker.currentAttack !== null && attacker.currentAttack.damage >= 10) {
-          this.screenShake.shake(3, 0.8);
-        }
-      },
-      onBlock: (defender) => {
-        this.hitEffects.block(defender, defender.facing === 'right' ? 'left' : 'right');
-        this.screenShake.shake(1.5, 0.85);
-      },
-    });
+
 
     this.roundSystem = new RoundSystem({
       p1StartX: 80,
       p2StartX: 240,
     });
+    this.weaponClashSystem = new WeaponClashSystem();
     this.hud = new HUD(this.container);
+    this.audio = new AudioEngine();
+
+    this.collisionSystem = new CollisionSystem({
+      onHit: (attacker, defender) => {
+        this.hitEffects.hit(attacker, defender);
+        if (attacker.currentAttack !== null && attacker.currentAttack.damage >= 10) {
+          this.screenShake.shake(3, 0.8);
+          this.audio.playHeavyHit();
+        } else {
+          this.audio.playLightHit();
+        }
+      },
+      onBlock: (defender) => {
+        this.hitEffects.block(defender, defender.facing === 'right' ? 'left' : 'right');
+        this.screenShake.shake(1.5, 0.85);
+        this.audio.playBlock();
+      },
+      onJustDefense: (defender, attacker) => {
+        this.hitEffects.justDefense(defender, attacker.facing);
+        this.screenShake.shake(2, 0.9);
+        this.audio.playJustDefense();
+      },
+      onGuardBreak: (defender) => {
+        this.hitEffects.guardBreak(defender, defender.facing === 'right' ? 'left' : 'right');
+        this.screenShake.shake(4, 0.8);
+        this.audio.playGuardBreak();
+      },
+    });
+
+    if (this.mode === 'vs') {
+      this.p2InputManager = new InputManager(PLAYER2_KEYBOARD_BINDINGS, 1);
+    }
   }
 
   update(dt: number): void {
@@ -111,32 +140,48 @@ export class GameScene implements Scene {
       return;
     }
 
-    // Debug toggle on the heavy-slash input bit (D key in default bindings).
-    if (this.justPressed(p1Input, InputBit.HEAVY_SLASH)) {
+    // Debug toggle on the backtick key.
+    if (this.justPressed(p1Input, InputBit.DEBUG)) {
       this.player1Renderer.showDebug = !this.player1Renderer.showDebug;
       this.player2Renderer.showDebug = !this.player2Renderer.showDebug;
     }
 
-    let p2Input: InputState = p1Input;
+    let p2Input: InputState;
     if (this.mode === 'arcade') {
       p2Input = this.ai.update(this.player1, this.player2, dt);
     } else if (this.mode === 'practice') {
       p2Input = 0;
+    } else if (this.mode === 'vs' && this.p2InputManager !== undefined) {
+      p2Input = this.p2InputManager.poll();
+    } else {
+      p2Input = p1Input;
     }
 
     const roundWasFighting = this.roundSystem.state === 'fighting';
 
     if (this.roundSystem.state === 'fighting') {
-      this.player1.update(p1Input, dt);
-      this.player2.update(p2Input, dt);
-      this.collisionSystem.checkBoth(this.player1, this.player2, p1Input, p2Input);
-      this.emitMovementEffects();
+      this.weaponClashSystem.update(p1Input, p2Input, dt);
+
+      if (!this.weaponClashSystem.active) {
+        this.weaponClashSystem.check(this.player1, this.player2);
+      }
+
+      if (this.weaponClashSystem.active) {
+        // Weapon clash freezes both fighters and the round timer.
+      } else {
+        this.player1.update(p1Input, dt);
+        this.player2.update(p2Input, dt);
+        this.playAttackSwing(this.player1, 'p1');
+        this.playAttackSwing(this.player2, 'p2');
+        this.collisionSystem.checkBoth(this.player1, this.player2, p1Input, p2Input);
+        this.emitMovementEffects();
+      }
     }
 
     if (this.mode !== 'practice') {
       const previousRoundState = this.roundSystem.state;
 
-      if (this.koFreezeTimer > 0) {
+      if (this.koFreezeTimer > 0 || this.weaponClashSystem.active) {
         this.koFreezeTimer -= dt;
         if (this.koFreezeTimer <= 0) {
           this.roundSystem.update(this.player1, this.player2, -this.koFreezeTimer);
@@ -179,10 +224,24 @@ export class GameScene implements Scene {
   }
 
   destroy(): void {
+    this.p2InputManager?.destroy();
     this.screenShake.unbind();
     this.hitEffects.destroy();
     this.container.removeFromParent();
     this.container.destroy({ children: true });
+  }
+
+  private playAttackSwing(character: Character, key: 'p1' | 'p2'): void {
+    const wasAttacking = key === 'p1' ? this.wasAttackingP1 : this.wasAttackingP2;
+    const isAttacking = character.currentAttack !== null;
+    if (!wasAttacking && isAttacking) {
+      this.audio.playSwing();
+    }
+    if (key === 'p1') {
+      this.wasAttackingP1 = isAttacking;
+    } else {
+      this.wasAttackingP2 = isAttacking;
+    }
   }
 
   private returnToMenu(): void {

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "msw-combat-system": {
+      "source": "msw-git/msw-ai-coding-plugins-official",
+      "sourceType": "github",
+      "skillPath": "plugins/msw-maker-base-skill/skills/msw-combat-system/SKILL.md",
+      "computedHash": "afd15a6199e630045c4b4df0c34b55a2a7787326095ea52befd64c64182868a7"
+    },
+    "state-machine": {
+      "source": "owl-listener/designer-skills",
+      "sourceType": "github",
+      "skillPath": "interaction-design/skills/state-machine/SKILL.md",
+      "computedHash": "f54f14a0555113cbf78a679890b7ba250915e48da8c998f98b86ffd0641c683c"
+    }
+  }
+}

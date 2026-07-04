@@ -133,7 +133,38 @@ export const phase1StateDefinitions: StateDefinition[] = [
     onUpdate: () => null,
   },
   {
+    name: CharacterState.ATTACK_SPECIAL,
+    onUpdate: () => null,
+  },
+  {
     name: CharacterState.HIT_STUN,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.ATTACK_THROW,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.RAGE_EXPLOSION,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.ISSEN,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.WEAPON_CLASH,
+    onUpdate: () => null,
+  },
+  {
+    name: CharacterState.PICKUP_WEAPON,
+    onUpdate: (ctx) => {
+      if (ctx.stateTime >= 30) return CharacterState.IDLE;
+      return null;
+    },
+  },
+  {
+    name: CharacterState.GUARD_BREAK_STUN,
     onUpdate: () => null,
   },
 ];

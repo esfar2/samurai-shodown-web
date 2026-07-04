@@ -9,6 +9,7 @@ export enum InputBit {
   KICK = 1 << 7,
   CONFIRM = 1 << 8,
   BACK = 1 << 9,
+  DEBUG = 1 << 10,
 }
 
 export type InputState = number;
@@ -24,6 +25,7 @@ export enum GameButton {
   KICK = 'kick',
   CONFIRM = 'confirm',
   BACK = 'back',
+  DEBUG = 'debug',
 }
 
 export function isInputPressed(state: InputState, bit: InputBit): boolean {

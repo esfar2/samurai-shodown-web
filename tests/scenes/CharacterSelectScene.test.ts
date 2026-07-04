@@ -126,7 +126,7 @@ describe('CharacterSelectScene', () => {
     expect(exposed.mode).toBe('vs');
   });
 
-  it('confirms Nakoruru selection and gives player 2 Haohmaru', () => {
+  it('confirms Nakoruru selection and still assigns Nakoruru to player 2', () => {
     const input = makeInput();
     vi.mocked(input.poll)
       .mockReturnValueOnce(0)
@@ -146,10 +146,10 @@ describe('CharacterSelectScene', () => {
     const gameScene = sceneManager.currentScene as GameScene;
     const exposed = gameScene as unknown as {
       player1: { definition: typeof NAKORURU };
-      player2: { definition: typeof HAOHMARU };
+      player2: { definition: typeof NAKORURU };
     };
     expect(exposed.player1.definition).toBe(NAKORURU);
-    expect(exposed.player2.definition).toBe(HAOHMARU);
+    expect(exposed.player2.definition).toBe(NAKORURU);
   });
 
   it('destroys its container when destroyed', () => {
